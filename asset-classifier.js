@@ -1,7 +1,7 @@
 // Candidate categories are not verified decoded models.
 export function classifyDiscovery(r){
   if(!r.source?.startsWith('GitHub: ')||!r.hash||(!r.header&&!r.error))return r;
-  if(r.geometry==='positions-indices-only'&&r.glbSha256)return r;
+  if(r.geometry==='positions-indices-only'&&r.glbSha256||r.audioFormat&&r.classification==='container-header-validated')return r;
   const h=String(r.header||'').toLowerCase(),src=r.source.toLowerCase(),hints=Array.isArray(r.mapHints)?r.mapHints:[];
   let category='Bilinmeyenler',kind='Bilinmeyen',classification='unresolved-signature',evidence=h.slice(0,8);
   if(r.error){kind='Çözümleme hatası';classification='decode-error';evidence=String(r.error)}
