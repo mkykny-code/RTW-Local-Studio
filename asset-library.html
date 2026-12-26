@@ -150,23 +150,32 @@ async function openRawPreview(row,btn,host){
  btn.textContent='SHA-256 doğrulandı'
  }catch(e){btn.textContent=e.message}finally{btn.disabled=false}
 }
+const commandAliases={
+ 'çöz':'masterRun','başlat':'masterRun','otonom başlat':'masterRun','otonom devam':'masterRun','devam et':'masterRun','kalan modelleri çöz':'masterRun','tüm modelleri çöz':'masterRun','master':'masterRun',
+ 'durum':'masterStatus','otonom durum':'masterStatus','güncelle':'masterStatus','ilerleme':'masterStatus',
+ 'harita':'nativeMapOpen','haritayı aç':'nativeMapOpen','tablolar':'tableOpen','oyun tabloları':'tableOpen','script':'scriptStatus','script raporu':'scriptStatus',
+ 'aktar':'extractImport','sonuçları aktar':'extractImport','eşleştir':'refineRun','referansları eşleştir':'refineRun','keşfet':'mapRun','keşif durumu':'mapStatus','keşfi aktar':'mapImport','kaynakları çıkar':'extractRun','çıkarma durumu':'extractStatus',
+ 'depo':'vaultList','indeksler':'vaultIndexes','yerel tarama':'scan','yerel durdur':'stop','listeyi kaydet':'save','listeyi kopyala':'copy'
+};
+const reportCommands=['engeller','ai raporu','denemeler','testler','test sonuçları','kalan modeller','yeni modeller','paketler','dünya raporu','kaplama durumu','iskelet durumu','oyun durumu','tam rapor'];
 $('commandRun').onclick=()=>{
  const q=$('assetCommand').value.trim().toLocaleLowerCase('tr-TR');
- const aliases={'otonom başlat':'masterRun','otonom devam':'masterRun','otonom durum':'masterStatus','durum':'masterStatus','çöz':'masterRun','kalan modelleri çöz':'masterRun','master':'masterRun','harita':'nativeMapOpen','tablolar':'tableOpen','script':'scriptStatus','aktar':'extractImport','eşleştir':'refineRun','keşfet':'mapRun','kaynakları çıkar':'extractRun'};
- if(['engeller','ai raporu','denemeler'].includes(q)){autonomousReport(q);return}
- if(q==='yardım'){$('commandNote').textContent='otonom başlat • otonom durum • otonom devam • engeller • ai raporu • denemeler • durum • çöz • harita • tablolar • script • aktar • eşleştir • keşfet • kaynakları çıkar • şehirler • askerler • komutanlar • ekipmanlar • kaplamalar • modeller';return}
- if(aliases[q]){$('commandNote').textContent='Komut: '+q;$(''+aliases[q]).click();return}
+ if(['yardım','komutlar','help'].includes(q)){
+  $('commandNote').textContent='BAŞLATMA / KONTROL: çöz, otonom devam, durum, otonom durdur. RAPOR: '+reportCommands.join(', ')+'. KAYNAKLAR: '+Object.keys(commandAliases).join(', ')+'. KATEGORİLER: tümü, şehirler, askerler, komutanlar, ekipmanlar, binalar, animasyonlar, sesler, kaplamalar, modeller, bilinmeyenler, oyun verileri. ARAMA: ara <isim veya hash>. Henüz çözümleyicisi olmayan aşamalar yalnızca durum raporu verir.';return
+ }
+ if(['otonom durdur','görevi durdur','iptal'].includes(q)){cancelMaster();return}
+ if(reportCommands.includes(q)){autonomousReport(q);return}
+ if(commandAliases[q]){$('commandNote').textContent='Komut: '+q;$(commandAliases[q]).click();return}
+ if(q.startsWith('ara ')){$('q').value=q.slice(4);category='Tümü';limit=100;render();$('commandNote').textContent='Arama: '+q.slice(4);return}
+ if(q==='tümü'){$('q').value='';category='Tümü';limit=100;render();return}
  const pairs=[['şehir','Şehirler'],['asker','Askerler'],['komutan','Komutanlar'],['ekipman','Ekipmanlar'],['harita','Harita'],['bina','Binalar'],['animasyon','Animasyonlar'],['ses','Sesler'],['kaplama','Kaplamalar'],['model','Modeller'],['bilinmeyen','Bilinmeyenler'],['oyun veri','Oyun verileri']];
  if(/(referans|eşleştir|derin).*(çöz|doğrula|eşleştir|çalıştır)/.test(q)){$('refineRun').click();return}
  if(/tablo|istatistik|özellik/.test(q)&&/aç|göster|incele|listele/.test(q)){$('tableOpen').click();return}
  if(/harita/.test(q)&&/aç|göster|çıkar/.test(q)){$('nativeMapOpen').click();return}
- if(/master|ana dünya/.test(q)){$(/durum/.test(q)?'masterStatus':'masterRun').click();return}
- if(/durum/.test(q)){$('extractStatus').click();return}
- if(/sonuç.*aktar|çıktı.*aktar/.test(q)){$('extractImport').click();return}
  if(/^(tüm|bütün) modelleri (çıkar|çözümle)$/.test(q)){$('masterRun').click();return}
  if(/^(tüm|bütün) (kaynakları|dosyaları) (çıkar|çözümle)$/.test(q)){$('extractRun').click();return}
- const match=pairs.find(([p])=>q.includes(p));if(match&&(/göster|listele|incele|aç/.test(q)||q===match[1].toLocaleLowerCase('tr-TR'))){category=match[1];limit=100;render();$('commandNote').textContent=category+' kategorisi gösteriliyor';return}
- $('commandNote').textContent='Desteklenen komutlar: Tüm kaynakları çıkar, durumu göster, sonuçları aktar, şehirleri göster. Henüz serbest yapay zekâ komut yürütmesi yok.';
+ const match=pairs.find(([p])=>q.includes(p));if(match&&(/göster|listele|incele|aç/.test(q)||q===match[1].toLocaleLowerCase('tr-TR'))){category=match[1];$('q').value='';limit=100;render();$('commandNote').textContent=category+' kategorisi gösteriliyor';return}
+ $('commandNote').textContent='Komut tanınmadı. Kullanılabilir komutları görmek için yardım yaz.';
 };
 $('assetCommand').onkeydown=e=>{if(e.key==='Enter')$('commandRun').click()};
 const request=new URLSearchParams(location.search).get('assetCommand');if(request)$('assetCommand').value=request.slice(0,200);
@@ -190,15 +199,36 @@ $('scriptStatus').onclick=()=>refreshScripts();
 
 $('tableOpen').onclick=async()=>{const b=$('tableOpen');b.disabled=true;try{const {openTables}=await import('./native-tables.js?v=1');await openTables({host:$('tableHost'),jobRequest})}catch(e){$('tableHost').textContent=e.message}finally{b.disabled=false}};
 let masterTimer;
-async function autonomousReport(q){
+async function masterJSON(name){return (await jobRequest('/contents/catalog/master/'+name+'.json',{headers:{Accept:'application/vnd.github.raw+json'}})).json()}
+async function cancelMaster(){
  const host=$('masterReport');
- try{const a=await(await jobRequest('/contents/catalog/master/autonomous.json',{headers:{Accept:'application/vnd.github.raw+json'}})).json();
- let lines=['V3 raporu #'+a.runId];
+ try{const d=await(await jobRequest('/actions/workflows/master-pipeline.yml/runs?per_page=1')).json(),r=d.workflow_runs?.[0];
+ if(!r||r.status==='completed'){host.textContent='Durdurulacak aktif görev yok';return}
+ if(!confirm('Aktif otonom görevi durdur? Kaydedilmiş eski sonuçlar korunur.'))return;
+ await jobRequest('/actions/runs/'+r.id+'/cancel',{method:'POST'});host.textContent='İptal isteği kabul edildi #'+r.id;masterTimer=setTimeout(masterRefresh,15000)
+ }catch(e){host.textContent=e.message}
+}
+async function autonomousReport(q){
+ clearTimeout(masterTimer);
+ const host=$('masterReport');
+ try{const a=await masterJSON('autonomous');let lines=['V'+(a.version||3)+' raporu #'+a.runId];
  if(q==='engeller')lines.push(...(a.engels||[]));
- else if(q==='ai raporu'){lines.push(JSON.stringify(a.ai||[],null,2));if((a.ai||[]).some(x=>['advice-only','checkpoint-reused'].includes(x.status))){const b=await(await jobRequest('/contents/catalog/master/ai-advice.json',{headers:{Accept:'application/vnd.github.raw+json'}})).json();lines.push(b.advice)}}
- else lines.push(...(a.stages||[]).map(x=>x.name+': '+x.status+' '+(x.reason||'')));
+ else if(q==='ai raporu')lines.push(JSON.stringify(a.ai||[],null,2));
+ else if(q==='denemeler')lines.push(JSON.stringify(a.attempts||[],null,2));
+ else if(q==='testler'||q==='test sonuçları')lines.push(...(a.stages||[]).map(x=>x.name+': '+x.status+' '+(x.result||x.reason||'')));
+ else if(q==='kalan modeller')lines.push('Çözülmemiş geometri: '+(a.remaining??'?'));
+ else if(q==='yeni modeller'||q==='paketler'){
+  const d=await masterJSON('solver-v4');lines.push('V4 yeni aday: '+(d.newCandidates??0),'Toplam V4 adayı: '+(d.candidateCount??0),'Adaylar yalnızca geometridir; özgün UV/kaplama doğrulanmadı.');host.textContent=lines.join('\n');
+  const packs=new Set((d.records||[]).map(x=>x.package).filter(Boolean));
+  for(const p of packs){const link=document.createElement('a');link.href='https://github.com/mkykny-code/RTW-Asset-Vault/releases/download/'+encodeURIComponent(d.sourceRelease)+'/'+encodeURIComponent(p);link.textContent=' '+p;link.target='_blank';link.rel='noopener noreferrer';host.append(document.createElement('br'),link)}
+  if(q==='yeni modeller')for(const r of d.records||[]){const p=document.createElement('div');p.textContent=r.archive+' | '+r.hash+' | '+r.status;host.append(p)}
+  return
+ }
+ else if(q==='dünya raporu')lines.push(JSON.stringify(await masterJSON('status'),null,2));
+ else if(['kaplama durumu','iskelet durumu','oyun durumu'].includes(q)){const names=q==='kaplama durumu'?['original_uv','material_binding']:q==='iskelet durumu'?['skeleton_animation']:['terrain_assembly','gameplay','browser_test'];lines.push(...(a.stages||[]).filter(x=>names.includes(x.name)).map(x=>x.name+': '+x.status+' '+(x.reason||'')))}
+ else lines.push(JSON.stringify(a,null,2));
  host.textContent=lines.join('\n');
- }catch(e){host.textContent='V3 raporu: '+e.message}
+ }catch(e){host.textContent='Rapor: '+e.message}
 }
 let masterRefreshing=false;
 async function masterRefresh(){
@@ -209,9 +239,9 @@ async function masterRefresh(){
  const d=await(await jobRequest('/actions/workflows/master-pipeline.yml/runs?per_page=1')).json(),r=d.workflow_runs?.[0];
  let lines=[r?'Görev #'+r.id+' | '+r.status+' '+(r.conclusion||''):'Henüz görev yok'];
  try{
- const a=await(await jobRequest('/contents/catalog/master/pipeline.json',{headers:{Accept:'application/vnd.github.raw+json'}})).json();
+ const a=await(await jobRequest('/contents/catalog/master/autonomous.json',{headers:{Accept:'application/vnd.github.raw+json'}})).json();
  lines.push('Rapor #'+a.runId+(r&&String(a.runId)!==String(r.id)?' (önceki kayıt)':''));
- lines.push('Durum: '+(a.status==='blocked'?'Yeni çözümleyici gerekiyor':a.status),'Temel GLB: '+(a.baseGeometry??'?'),'Aday GLB: '+(a.provisionalGeometry??'?'),'Toplam GLB: '+(Number(a.baseGeometry||0)+Number(a.provisionalGeometry||0)),'Kalan: '+(a.remaining??'?'));
+ lines.push('Durum: '+(a.status==='blocked'?'Tamamlanmamış aşamalar var':a.status),'Temel GLB: '+(a.baseGeometry??'?'),'Aday GLB: '+(a.provisionalGeometry??'?'),'Toplam GLB: '+(Number(a.baseGeometry||0)+Number(a.provisionalGeometry||0)),'Kalan: '+(a.remaining??'?'));
  for(const x of a.stages||[])lines.push(x.name+': '+x.status);
  }catch(e){lines.push('Rapor okunamadı: '+e.message)}
  host.textContent=lines.join('\n');
@@ -220,5 +250,5 @@ async function masterRefresh(){
  finally{masterRefreshing=false}
 }
 $('masterStatus').onclick=masterRefresh;
-$('masterRun').onclick=async()=>{try{const d=await(await jobRequest('/actions/workflows/master-pipeline.yml/runs?per_page=1')).json();if(d.workflow_runs?.[0]&&d.workflow_runs[0].status!=='completed'){await masterRefresh();return}if(!confirm('Master Engine V2 kaynak çözümleme görevi başlatılsın mı?'))return;await jobRequest('/actions/workflows/master-pipeline.yml/dispatches',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:'main'})});$('masterReport').textContent='Görev isteği kabul edildi';masterTimer=setTimeout(masterRefresh,15000)}catch(e){$('masterReport').textContent=e.message}};
+$('masterRun').onclick=async()=>{try{const d=await(await jobRequest('/actions/workflows/master-pipeline.yml/runs?per_page=1')).json();if(d.workflow_runs?.[0]&&d.workflow_runs[0].status!=='completed'){await masterRefresh();return}if(!confirm('RTW V4 otonom çözümleme başlatılsın mı?'))return;await jobRequest('/actions/workflows/master-pipeline.yml/dispatches',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:'main'})});$('masterReport').textContent='Görev isteği kabul edildi';masterTimer=setTimeout(masterRefresh,15000)}catch(e){$('masterReport').textContent=e.message}};
 </script></html>
