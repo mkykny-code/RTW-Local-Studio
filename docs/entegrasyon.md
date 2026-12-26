@@ -1,6 +1,6 @@
 # Oyun kurallarını arayüze bağlama
 
-Beş modül de saf işlevlerden oluşur: ağ, DOM, saat ve veri içermez. Tablo satırını çağıran verir. Kanıt ve sınırlar: `docs/oyun-algoritmalari.md`.
+Altı modül de saf işlevlerden oluşur: ağ, DOM, saat ve veri içermez. Tablo satırını çağıran verir. Kanıt ve sınırlar: `docs/oyun-algoritmalari.md`.
 Bu belgedeki `js` bloklarını `node tools/check-integration-doc.mjs <vault>` gerçek tablolarla çalıştırır; `integration-doc.test.mjs` her dışa açık adın burada geçtiğini denetler.
 
 ## Tablolar
@@ -81,7 +81,7 @@ show(plan.length,planTotals(plan,T.build_level));
 for(const [id,level] of plan)owned[id]=level;
 const city=cityEffects(owned,T.build_level),troop=Object.values(T.troop)[0];
 const room=barracksRoom(troop,city.barracks??0,usedCommand([{troop,soldiers:100}]));
-const n=maxRecruit(troop,{food:50000,iron:50000,lumber:50000,gold:50000},{room,commandMax:city.recruitCommand??0});
+const n=maxRecruit(troop,{food:50000,iron:50000,lumber:50000,gold:50000},{room,commandMax:(city.recruitCommand??0)+ECONOMY.recruitCommandBase});
 const seconds=recruitSeconds(troop,n,[(city.recruitTimeLess??0)/10000,troopTimeReduction(owned,T.build_level,troop.troop_id)]);
 show(n,recruitCost(troop,n),trainingSeconds(seconds,n));
 const command=commandAtLevel(hero,50);
@@ -99,6 +99,32 @@ show(points,canMove(points),secondsUntilMove(100000));
 | Sabitler | `LIMITS`, `ECONOMY` |
 
 `marchSeconds` hız yoksa 0 döner: ekranda "0 sn" değil "hız yok" yazın.
+
+## Oynanabilir şehir: `realm.mjs`
+
+`city-game.mjs` uydurma sayılarla çalışır. `createRealm` aynı işi özgün kurallar ve fraksiyonun gerçek başlangıç satırıyla (20.000 kaynak, 4.500 altın, ilk birlik ve binalar) yapar.
+
+```js
+const realm=createRealm({tables:T,factionId:1,home:10001000,now:0,heroes:[{heroid:T.faction[1].first_hero,level:10}]});
+const step=realm.startBuild(33); // {ok:true,id,end} ya da {ok:false,reason,missing}
+const events=realm.advance(step.end); // biten işler, zaman sırasıyla
+const army=realm.createArmy(T.faction[1].first_hero,{[T.faction[1].init_troops[0][0]]:50});
+show(events,realm.trainOption(T.faction[1].init_troops[0][0]),realm.march(army.id,10001010),realm.view().armies[0]);
+```
+
+| İşlev | Not |
+|---|---|
+| `view()` | Ekran verisi; her çağrıda o anki kaynak, kuyruk, zindelik ve ordunun ara konumu (`x`, `y`) |
+| `advance(saniye)` | Zaman yalnız ileri gider; sunucu saati yoksa `Date.now()/1000` tam saniyeye yuvarlanır |
+| `buildOption`, `trainOption`, `marchOption` | Düğmeyi açıp kapatmak için; durumu değiştirmez |
+| `startBuild`, `cancelBuild`, `train`, `cancelTraining`, `collectTax`, `createArmy`, `dissolve`, `march` | `ok:false` ise `reason` gösterilir |
+| `snapshot()`, `restore(kayıt)` | JSON kaydı; bozuk kayıt reddedilir ve eldeki oyun korunur |
+
+- `field: () => ({lumber:…})` ele geçirilen karelerin saatlik gelirini verir (`landOutput`). Verilmezse gelir yalnız binalardandır; oyuncu üretim binası kurmadan kaynağını bitirirse ilerleyemez.
+- `march(…, {occupied:true})` dolu kareye gider. Ordu "savaş bekliyor" durumunda kalır, sonuç hesaplanmaz.
+- `estimated:true` hızın tablodan geldiğini söyler: oyunda komutan ve fraksiyon ekleri sunucudan gelir. Bilinen hız `speed` ile verilir.
+- Menzil `MARCH_RANGE` 50 karedir ve ordunun şehrinden ölçülür.
+- Çıkarımlar: Meclis 1. seviyede başlar; vergi hakkı tek tek harcanır; eğitim bedeli yukarı yuvarlanır. `ownBuild`, `HALL`, `REALM_VERSION` yardımcı adlardır.
 
 ## Savaş raporu
 

@@ -129,6 +129,9 @@ Sunucuda kalan: gerçek kaynak düşümü ve eş zamanlılık. İstemci yalnız 
 `tools/audit-dependencies.mjs`, üç yapılandırmada açık 20 fraksiyonun hepsinde sınar: bina → depo → kaynak → kışla → eğitim → komuta → toplama ve yürüyüş.
 
 - Bina ağacı, bedel depoya sığmadan başlamama koşuluyla da tamamlanıyor. En pahalı adım 980.000, son depo 2.000.000.
+- Eğitim kuyruğu = 1 + bina etkisi; tek seferlik eğitim komutası = (100 + bina etkisi)/100 (`BuildData.getRealEffectValue`). Önceki belgede bu taban eksikti: 1. seviyede hiç asker eğitilemez görünüyordu.
+- Yürüyüş menzili 50 karedir; ordunun şehrinden ölçülür, uzaklık onda bire yukarı yuvarlanır (`OpPanelBase.isInRange`, `getShowNum`).
+- **Hepsi birlikte:** `realm.mjs`, fraksiyonların gerçek başlangıç satırlarıyla çalışan şehir motorudur. `tools/audit-realm.mjs` 20 yapılandırmada 14'er gün otomatik oynar; kaynak, asker, kışla, zindelik ve kayıt korunumu her saat denetlenir.
 - Kışla = 20 + kışla etkisi (komuta); ordudaki, eğitimdeki, yaralı ve tedavideki askerler yer kaplar. Hesap 0 çıksa bile eğitim en az 1 saniyedir.
 - Zindelik üst sınırı 120 + yüzük puanı; artış 0,0055 · (1 + fraksiyon). Hareket bedeli 20 · (100 + etkinlik)/100. Dolu komutan 6 kez yürür, tek yürüyüş 3.636 saniyede döner.
 - Takviye 5 kat hızlıdır; hızı tam kareye yuvarlanır, normal yürüyüşte yüzde bire. İstemcide iki ayrı kural vardır. Aktarımda yüzük eki orana eklenir.

@@ -78,3 +78,17 @@ test('real catalog: each placement resolves to its unique model and all material
   assert.equal(found.model.meshHash,placement.meshHash);
  }
 });
+
+test('failed geometry HTTP response is rejected before decoding',async()=>{
+ const {loadRegionalFacade}=await import('./regional-facade.mjs');
+ const index={placements:[placement],models:[{...model,uv:{path:'catalog/uv-preview/35156c01.glb',sha256:'a'.repeat(64)},slots:[]}]};
+ const request=async path=>path.endsWith('regional-facade-index.json')?{ok:true,json:async()=>index}:{ok:false,status:503,json:async()=>{throw Error('unexpected decode')}};
+ await assert.rejects(loadRegionalFacade(request,[9,9]),/Kale dosyası HTTP 503/);
+});
+
+test('failed blob HTTP response is rejected and not cached as success',async()=>{
+ const {loadRegionalFacade}=await import('./regional-facade.mjs');
+ const index={placements:[placement],models:[{...model,uv:{path:'catalog/uv-preview/35156c01.glb',sha256:'a'.repeat(64)},slots:[]}]};
+ const request=async path=>path.endsWith('regional-facade-index.json')?{ok:true,json:async()=>index}:path.startsWith('/git/blobs/')?{ok:false,status:429,json:async()=>{throw Error('unexpected decode')}}:{ok:true,json:async()=>({sha:'b'.repeat(40)})};
+ for(let i=0;i<2;i++)await assert.rejects(loadRegionalFacade(request,[9,9]),/Kale blob HTTP 429/);
+});
