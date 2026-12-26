@@ -1,7 +1,7 @@
 name: Main world regression
 on:
   push:
-    branches: [main, integration/v65-live-preview, integration/claude-world-engine]
+    branches: [main, integration/v65-live-preview, integration/claude-world-engine, integration/chatgpt-world]
   pull_request:
     branches: [main]
 permissions:
@@ -15,4 +15,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test v71-facade-guard.test.mjs map-loading.test.mjs terrain-raster.test.mjs terrain-binding.test.mjs terrain-region.test.mjs terrain-preview.test.mjs terrain-structure.test.mjs world-window.test.mjs game-rules.test.mjs facade-bindings.test.mjs commander-panel.test.mjs neox-xml.test.mjs city-placement.test.mjs mount-doom.test.mjs battle-report.test.mjs battle-flow.test.mjs commander-desk.test.mjs config-variants.test.mjs landscape-blend.test.mjs economy-rules.test.mjs astc-decode.test.mjs volcano-effect.test.mjs combat-bonuses.test.mjs client-replay.test.mjs integration-doc.test.mjs realm.test.mjs
+      - run: node --test *.test.mjs
