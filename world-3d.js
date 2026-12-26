@@ -1,0 +1,12 @@
+import * as THREE from 'https://esm.sh/three@0.170.0';
+import {OrbitControls} from 'https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+export function openWorld3D(host,bitmap,cities){
+ host.replaceChildren();const title=document.createElement('h3');title.textContent='RTW 3D Görüntüleme';const note=document.createElement('p');note.textContent='Orijinal ham harita kodları düz yüzeyde. Yükseklik ve kaplamalar henüz çözülmedi. Altın noktalar doğrulanmış şehir konumlarıdır.';host.append(title,note);
+ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(Math.max(280,host.clientWidth),420);renderer.domElement.style.cssText='width:100%;touch-action:none;display:block';host.append(renderer.domElement);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x101c1b);const camera=new THREE.PerspectiveCamera(45,renderer.domElement.width/renderer.domElement.height,.1,500);camera.position.set(0,75,85);
+ const controls=new OrbitControls(camera,renderer.domElement);controls.minDistance=2;controls.maxDistance=200;controls.maxPolarAngle=Math.PI/2-.03;
+ const texture=new THREE.CanvasTexture(bitmap);texture.colorSpace=THREE.SRGBColorSpace;texture.magFilter=THREE.NearestFilter;const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+ const dots=new THREE.BufferGeometry();dots.setAttribute('position',new THREE.Float32BufferAttribute(cities.flatMap(m=>[(m.x-.5)/2143*100-50,.15,(m.y-.5)/2143*100-50]),3));const points=new THREE.Points(dots,new THREE.PointsMaterial({color:0xffcf70,size:5,sizeAttenuation:false}));scene.add(points);
+ const draw=()=>renderer.render(scene,camera);controls.addEventListener('change',draw);const resize=new ResizeObserver(()=>{const w=Math.max(280,host.clientWidth);renderer.setSize(w,420);camera.aspect=w/420;camera.updateProjectionMatrix();draw()});resize.observe(host);draw();
+ return {dispose(){resize.disconnect();controls.dispose();ground.geometry.dispose();ground.material.dispose();texture.dispose();dots.dispose();points.material.dispose();renderer.dispose();host.replaceChildren()}};
+}
