@@ -69,36 +69,37 @@ Aynı varsayımla önceden üretilmiş `mountain-scene-*.json` örnek sahneleri 
 
 ## 3. Şehir kaplamaları
 
-85/86 yerleşim doğrulanmış orijinal dokularla yükleniyor [Ö]. Kod: `facade-bindings.mjs`. Denetim: `tools/match-facade-textures.mjs`.
+34 modelin 64 dokulu yüzeyinin tamamı oyunun **kendi malzeme dosyalarından** bağlandı [Ö]. Tahmin kalmadı. Kod: `facade-bindings.mjs`, çözücü: `neox-xml.mjs`, denetim: `tools/audit-facade-materials.mjs`.
 
-**Yöntem.** Aynı 3B kenarın iki yanındaki yüzler dokunun ayrı yerlerini kullanır; doğru dokuda iki yan aynı renktedir. Puan 0 = kusursuz, 1 = ilişki yok. Karar: en iyi ≤ 0,75 ve ikinciden ≥ 0,15 iyi. Önceden çözülmüş 27 yüzeyde: 13 doğru, 0 yanlış, 14 kararsız. O eşleşmeler de ad ve sınır karşılaştırmasıyla kurulduğundan bu tam bağımsız bir doğrulama değildir.
+**Zincir.** `<model>.gim` SubMesh/Sub_i.MtlIdx → `<model>.mtg` Material_n → ParamTable/Tex0 → yol karması → doku. Dosyalar `world3d_1.npk` içindedir; ikisi de NeoX ikili XML'dir (imza `c1 59 41 0d`).
 
-| Şehir | Facade | Mesh | Yüzey (orijinal ad) | Seçilen doku | Kanıt (seçilen / rakip) |
-|---|---|---|---|---|---|
-| Erebor | 55005 | 9bf15270 | 0 airuibo_0 | 268c8fca | dikiş 0,42 / 0,64 |
-| | | | 1 airuibo_1 | cd3caf10 | dikiş 0,53 / 0,96 |
-| Minas Morgul | 55022 | 8738630a | 0 zhuzi | 138e6973 | dikiş 0,58 / 0,86 |
-| | | | 1 zhuti… | 6e23834b | kalan tek doku; dikiş kararsız |
-| Barad-dûr | 55013 | 4f0bac79 | 0 polySurface1129 | 284531c3 | dikiş 0,71 / 0,99 |
-| | | | 1 polySurface001 | feda3ae4 | kalan tek doku; dikiş kararsız |
-| Caras Galadhon | 55006 | f4a9891f | 0 kalasijiadun_1 | 3eadf1bc | dikiş 0,51 / 0,87; dosya adındaki numara ters |
-| | | | 1 kalasijiadun_2 | 60e5aa78 | kalan tek doku; dikiş kararsız |
-| Helm's Deep | 34011 | 66211d0c | 0 objshengkuigu_hongpei | 4dcf0ff2 | dikiş 0,72 / 0,97 |
-| | | | 1 objshan | d46a0dd0 | dikiş 0,40 / 0,99 |
-| Elvenking's Halls | 55007 | 27eae6d9 | 0 | 4367f589 | dikiş 0,44 / 0,97 |
-| | | | 1 | 4f0871fa | dikiş 0,16 / 0,83 |
-| | | | 2 | e80cdea9 | dikiş 0,56 / 0,87 |
-| Edoras | 54012 | 5e4442ea | 0 | c494f358 | dikiş 0,34 / 0,99 |
-| | | | 1 polySurface2159 | 56ec7bf2 | dikiş 0,57 / 0,92 |
-| Lake-town | 43019 | 7b2594d9 | 0 objshui | 8281ea39 (gölge) | görsel |
-| | | | 1 objdimian | 5dd8a551 | görsel; dikiş 0,81 / 0,91 |
-| Weathertop | 11047 | a0353c2a | 0 | 49686e2a | görsel; dikiş kararsız |
-| | | | 1 | 8df7e5c9 | görsel; dikiş kararsız |
-| Mount Doom | 99021 | 78a61c60 | 0 | **yok** | Model 24 noktalı yer tutucu kutu |
+**Sonuç.** 64/64 yüzey önceki eşleşmelerle aynı. Kararsız 14 yüzey, "kalan tek doku" ve "görsel" seçimler artık doğrudan kanıtlı.
 
-Model dosyaları: `catalog/uv-preview/<mesh>.glb`; 11047, 55007, 55013 ve 99021 için `catalog/uv-extra-preview/<mesh>.glb`. Dokular: `catalog/rgba-preview/<doku>.png`. Bilgi: `catalog/facade-unresolved-review.json`.
-f05c68a1, Erebor dağının normal haritasıdır ve henüz uygulanmadı. Hüküm Dağı arazi yapısı olarak çizilmeli: `catalog/terrain-morihuoshan*`.
-Saydamlık eşiği (0,5) yaklaşıktır; orijinal gölgelendirici bilinmiyor.
+**Sınır.** 55002, 55006 ve 34011'in gim sınır kutuları bugünkü geometriden eskidir. 55006 ve 34011'de yüzey sırası dikiş ölçümüyle ayrıca doğrulandı; 55002 tek yüzeylidir.
+
+**Alfa.** Malzemede iki kip var: `TransparentMode 1` (AlphaRef 0, 18 yüzey) opak çizilir; `3` için eşik `AlphaRef/255`. Eski sabit 0,5 eşiği opak yüzeylerin görünen alanını siliyordu: Weathertop %30, Barad-dûr kayalığı %28, Minas Morgul %22. Kip 3'ün motor içi karışım kuralı native koddadır, çözülmedi.
+
+**Mount Doom (99021).** Özgün malzemede Tex0 boş dizedir: kutunun dokusu yoktur. Dağ aşağıdaki arazidir.
+
+### Hüküm Dağı arazisi
+
+Kod: `mount-doom.mjs`. Denetim: `tools/audit-mount-doom.mjs`. Kaynak: `map3d_landscape_auto_config` 10000400, `LandscapeStructure.__init__` alan sırası.
+
+| Veri | Kural | Kanıt |
+|---|---|---|
+| Yerleşim | 9×9 parça, i → sütun i%9, satır i/9; her biri 16×16 ızgara | config bias; 144 iç dikişte fark 0 |
+| Yükseklik | 17×17, 0–255 → 0–630 birim (tepe 1,97 kare) | config lowest/highest |
+| Doku | sol yarı renk, sağ yarı normal | normal ile eğim korelasyonu −0,90; öteki 7 yönde en çok −0,35 |
+| Alfa | 64×64; küçük kopyası 17×17 | dış kenarda 0 |
+| Alfa 57 | Arşivde sıkıştırılmış (bayrak 1) duruyor; zlib ile açılınca geçerli 64×64 PNG | Vault kataloğunda eksik; görüntüleyici aynı parçanın küçük alfasını kullanır (öteki 80 parçada ortalama fark 12,8/255) |
+
+Açık: ağırlık haritası (`weight_mini`) ve yüksekliğin çevre araziyle karışımı native koddadır. Dağın dumanı `huoshan01.sfx` çizilmiyor.
+
+### Şehir yeri ve boyutu
+
+Kod: `city-placement.mjs`. Deneysel ölçek kalktı. Boyut = facade'ın ilk iki basamağı (55003 → 5×5); 1 kare = 320 model birimi; model ölçeği 1. Aynı kuralla 34 modelin ölçülen genişliği beklenen kareye uyar (Minas Tirith 5,95×4,73; Lake-town 4,00×3,00; Weathertop 1,06×1,10). İstisna: Erebor 1,1 ve Durin's Tower 0,4 kare; ikisi de daha geniş alanda küçük yapıdır.
+
+**Açık, ChatGPT'nin alanı:** haritada y kuzeye artar (Erebor 1689, Minas Tirith 1088), sahne y'yi +z'ye, yani kameraya doğru çizer. NeoX sol elli, three.js sağ ellidir. Dünya bugün kuzey-güney aynalanmış görünür; öneri sahne kökünde z = −y.
 
 ## 4. RADE kuyruğu
 
@@ -138,7 +139,10 @@ git clone -b integration/claude-rade-engine https://github.com/mkykny-code/RTW r
 cd studio && node --test
 node tools/audit-terrain.mjs ../vault          # 4 satır GEÇTİ, çıkış kodu 0
 node tools/audit-terrain.mjs ../vault --json   # ayrıntılı kanıt
-node tools/match-facade-textures.mjs ../vault   # şehir kaplama eşleşmeleri
+node tools/audit-facade-materials.mjs ../vault world3d_1.npk.part01.zip   # özgün malzeme bağı; zip Vault sürümünde
+node tools/match-facade-textures.mjs ../vault   # bağımsız çapraz denetim: dikiş sürekliliği
+node tools/audit-mount-doom.mjs ../vault        # Hüküm Dağı arazisi
+node tools/audit-config-variants.mjs ../vault   # _11 ve _9001 tabloları
 node tools/audit-game-rules.mjs ../vault        # saygı, yetenek, ekipman, bina kuralları
 node tools/list-unresolved-cities.mjs ../vault  # aday dokuların SHA-256 denetimi
 cd ../rade && node --test
@@ -153,8 +157,8 @@ RTW-Local-Studio içindeki `docs/oyun-algoritmalari.md` dosyasına taşındı.
 
 ## 7. Durum
 
-**Dalda, inceleme bekliyor:** arazi parçaları, eksen düzeltmesi, 9 şehir kaplaması, saydamlık, oyun kuralları, komutan paneli, kum havuzu, yerel sunucu.
+**Dalda, inceleme bekliyor:** arazi parçaları, eksen düzeltmesi, 34 modelin malzeme bağı, Hüküm Dağı arazisi, şehir ölçeği, savaş raporu okuyucusu, saydamlık, oyun kuralları, komutan paneli, kum havuzu, yerel sunucu.
 
 **Doğrulanmadı:** Safari, iPhone, iPad; tam 3D sahne; canlı model çağrısı; `rade-execute.yml`; yerel kurulumun gerçek bilgisayarda çalışması; kuralların çalışan oyunla eşliği.
 
-**Açık görevler:** savaş raporu ayrıştırıcısı; arazi alfa geçişi, normal haritası ve yükseklik; Hüküm Dağı arazisi; örnek sahne ve katman görünümünün ekseni; tek dosyalık doku atlası; `native-map.js` ve `world-3d.js` satırlara bölme; şehir ölçeği; kalıcı tek renderer; `consensus-progress.json` içindeki önceki açık işler.
+**Açık görevler:** kuzey-güney aynası; kaynak arazisinin alfa geçişi, normal haritası ve yüksekliği; örnek sahne ve katman görünümünün ekseni; tek dosyalık doku atlası; `native-map.js` ve `world-3d.js` satırlara bölme; kalıcı tek renderer; `consensus-progress.json` içindeki önceki açık işler.

@@ -14,7 +14,7 @@ Tablolar: `catalog/tables/table-<kimlik>.json`. Kod: `game-rules.mjs`. Denetim: 
 | Kaynak üretimi, altın toplama | **Kodlandı** | `user\user_res_data.py`, `city\tax_data.py` | res_output 54943319 |
 | Şehir geliştirme | **Kodlandı**: maliyet ve süre. Ön koşullar açık | `city\build_data.py` | build_level 47f05133, build 0e9adec8 |
 | Yürüyüş süresi, zindelik | **Kodlandı**; ordunun ham hızı sunucudan gelir | `army\army_data_new.py`, `army_operation\army_op_utils.py` | — |
-| Savaş turları, tetiklenme sırası, hasar | **İstemcide formül bulunmadı** | `report\report_parser.py`, `battle_scene\*` yalnız rapor oynatır | skill_detail e9569cad |
+| Savaş turları, tetiklenme sırası, hasar | **İstemcide formül bulunmadı** | `report\report_parser.py`; olay dili çözüldü | skill_detail e9569cad |
 
 ## Çözülen kurallar
 
@@ -35,20 +35,33 @@ altın       = 2 saatte 1 hak, en çok 5
 
 R25 toplam saygı: 81.080 / 142.600 / 208.500 (komutan kademesi 1 / 2 / 3). R1 aksesuar yuvasını, R3 üçüncü unvanı, R5 dördüncü unvanı, R10 özel ekipman görevlerini açar.
 
-## Savaş için plan
+## Savaş
 
-İstemci savaşı hesaplamaz; hikâye simülatörü bile sunucudan rapor ister. Bu yüzden formül **ölçülmelidir**:
+**Hasar formülü istemcide yok.** Okunabilen istemci betiklerinde adı hasar veya savaş hesabı olan işlev bulunmadı; kaydı sunucu üretir, istemci oynatır. Aday formül yazılmadı.
 
-1. `report\report_parser.py` eylem kodlarını çözüp rapor metnini olay listesine çevir (tur, eylem, hedef, hasar, kalan asker).
-2. Kullanıcının kendi raporlarından örnek topla: tek asker türü, yeteneksiz, ekipmansız; sonra tek değişken değiştir.
-3. Her aday formülü raporların bir kısmıyla uydur, ayrılmış raporlarla sına. Kabul: görülmemiş raporlarda ortalama hata %1'in altında.
-4. Tetiklenme sırasını (`cd_init`, `cd`, `delay_round`, `available_round`, hız) aynı olay listesinden çıkar.
+**Çözülen: rapor dili.** Kod `battle-report.mjs`. Olaylar `#`, alanlar `,` ile ayrılır; ilk iki karakter 36 tabanında olay numarasıdır.
 
-Geçene kadar `battle-prototype.mjs` deneysel kalır. Gereken: en az 30 ham savaş raporu ve o andaki komutan, asker ve ekipman ekranları.
+- Akış: 1 başlar → 2–3 hazırlık → 4–7 ön tur → 8 asıl savaş → her tur 9 … 12, her birlik 10 … 11 → 13 biter.
+- Etkilerin raporda adı geçen tetikleme anları: 7 tur başı, 9 eylem öncesi, 13/14 yetenek öncesi/sonrası, 17/18 saldırırken/saldırıya uğrarken, 19–22 etki öncesi/sonrası.
+- Hasar olayı 45: kaynak, yetenek, hedef, **hasar**, tür, **kaybedilen asker**, kalan. 112/113 aynı bilgiyi normal saldırı için verir. 416 tek askerin canını verir.
+
+Bu akış olay numaraları ve metinlerinden okundu; gerçek raporla sınanmadı. Bir birliğin tur içindeki sırası (hız) ve aynı andaki etkilerin önceliği rapordan ölçülecek.
+
+**Sonraki adım.** `auditReport` rapor içi aritmetiği denetler, `damageSamples` ölçüm satırlarını çıkarır. Önce tek soru sınanır: kayıp = hasar / tek asker canı mı? Formül, ayrılmış raporlarda ortalama hata %1'in altına inene kadar kabul edilmez. Gereken: ham rapor metni. Oyun ekranında görünmez; ağ kaydı veya sunucu yanıtı gerekir.
+
+## `_11` ve `_9001`
+
+Sezon değil, sunucunun girişte gönderdiği yapılandırma kimliğidir (`cfg_db_id`). Kod `config-variants.mjs`.
+
+| Kimlik | Sunucu | Açık fraksiyon | Başlıca fark |
+|---|---|---|---|
+| 1 | standart | 4 iyi, 2 kötü | taban tablolar |
+| 11 | on fraksiyon | 6 iyi, 4 kötü | Lindon ve Arnor, kendi binaları, ilerleme eşikleri |
+| 9001 | yalnız Özgür Halklar | 4 iyi, 0 kötü | Kötüler yapay kamp; takım 50, takas ve ganimet ayrı |
+
+Tablonun o kimliğe özel kopyası yoksa taban tablo kullanılır. "On fraksiyon" ve "yalnız Özgür Halklar" adları içerikten verilen adlardır; oyundaki ticari sunucu adı bulunmadı.
 
 ## Sıradaki işler
 
-1. Rapor ayrıştırıcısı
-2. Bina ön koşulları ve teknoloji ağacı (tech 196 kayıt, tech_level d6a44a1a)
-3. Toplama süresi ve yaralı iyileştirme
-4. `_11` ve `_9001` tablolarının hangi sunucu türüne ait olduğu
+1. Bina ön koşulları ve teknoloji ağacı (tech 196 kayıt, tech_level d6a44a1a)
+2. Toplama süresi ve yaralı iyileştirme
