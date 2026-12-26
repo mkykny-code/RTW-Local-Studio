@@ -23,8 +23,8 @@ for(const id of [1,11,9001]){
   const mine=troops.filter(t=>unlock.has(t.troop_id)),issues=[];let slow=[Infinity,0];
   for(const t of mine){const [b,l]=unlock.get(t.troop_id),plan=E.buildPlan(b,l,builds,levels,f);if(!plan){issues.push(t.troop_id+' bina zinciri yok');continue}
    const cut=[top.recruitTimeLess/10000,E.troopTimeReduction(owned,levels,t.troop_id)],one=G.recruitSeconds(t,1000,cut);slow=[Math.min(slow[0],one),Math.max(slow[1],one)];if(!(one>0)||cut.some(c=>c<0||c>=1))issues.push(t.troop_id+' süre '+one);
-   const stock={food:top.storage,iron:top.storage,lumber:top.storage,gold:1e12},n=E.maxRecruit(t,stock,{room:E.barracksRoom(t,top.barracks),commandMax:top.recruitCommand});if(n<=0)issues.push(t.troop_id+' eğitilemiyor');const cost=E.recruitCost(t,n);if(['food','iron','lumber'].some(k=>cost[k]>top.storage+1e-6))issues.push(t.troop_id+' depo');
-   if(E.maxRecruit(t,stock,{room:E.barracksRoom(t,top.barracks,E.usedCommand([{troop:t,soldiers:E.barracksRoom(t,top.barracks)}])),commandMax:top.recruitCommand})>1)issues.push(t.troop_id+' dolu kışlaya eğitim')}
+   const stock={food:top.storage,iron:top.storage,lumber:top.storage,gold:1e12},n=E.maxRecruit(t,stock,{room:E.barracksRoom(t,top.barracks),commandMax:top.recruitCommand+E.ECONOMY.recruitCommandBase});if(n<=0)issues.push(t.troop_id+' eğitilemiyor');const cost=E.recruitCost(t,n);if(['food','iron','lumber'].some(k=>cost[k]>top.storage+1e-6))issues.push(t.troop_id+' depo');
+   if(E.maxRecruit(t,stock,{room:E.barracksRoom(t,top.barracks,E.usedCommand([{troop:t,soldiers:E.barracksRoom(t,top.barracks)}])),commandMax:top.recruitCommand+E.ECONOMY.recruitCommandBase})>1)issues.push(t.troop_id+' dolu kışlaya eğitim')}
   check('  birlik eğitimi',mine.length>0&&!issues.length,mine.length+' birlik, 1000 asker '+slow.join('–')+' sn '+issues.slice(0,3).join('; '));
  }
 }

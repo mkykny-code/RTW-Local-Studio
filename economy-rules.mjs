@@ -1,7 +1,7 @@
 // Bina, teknoloji, üretim ve tüketim kuralları. Veri içermez; satırlar Vault tablolarından gelir. game-rules.mjs dosyasını tamamlar.
 // Kaynak işlev her kuralın üstünde. Sunucunun gerçekte uyguladığı sonuç ölçülmedi; bunlar istemcinin gösterdiği ve denetlediği değerlerdir.
 const int=Math.trunc,num=v=>{if(typeof v!=='number'||!Number.isFinite(v))throw Error('Sayı gerekli');return v};
-export const ECONOMY=Object.freeze({buildQueues:2,techQueues:1,recruitQueues:1,paidQueueSeconds:2592000,cancelRefund:.8,gatherSeconds:1800,gatherMinSeconds:60,gatherMinLandLevel:2,manoeuvreUnitSeconds:10,marchOrders:1000,barracksBase:2000,ringPowerSeconds:86400});
+export const ECONOMY=Object.freeze({buildQueues:2,techQueues:1,recruitQueues:1,paidQueueSeconds:2592000,cancelRefund:.8,gatherSeconds:1800,gatherMinSeconds:60,gatherMinLandLevel:2,manoeuvreUnitSeconds:10,marchOrders:1000,barracksBase:2000,recruitCommandBase:100,ringPowerSeconds:86400});
 export const RES=Object.freeze({lumber:1,stone:2,iron:3,food:4,power:5});
 const level=(owned,id)=>owned[id]||0,pairs=(row,from)=>{const o=[];for(let i=from;i+1<row.length;i+=2)o.push([row[i],row[i+1]]);return o};
 // BuildData.checkPreLimit: her koşul. checkFactionLimit: yalnız kendi fraksiyon satırları, satırdaki her çift.

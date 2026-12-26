@@ -253,6 +253,7 @@ node tools/audit-smoke-shader.mjs scenes3d.npk.part01.zip <playwright> # özgün
 node tools/audit-combat-bonuses.mjs ../vault    # yetenek, ekipman, birlik bonusları
 node tools/audit-combinations.mjs ../vault      # komutan × ekipman × yetenek × birlik
 node tools/check-integration-doc.mjs ../vault    # entegrasyon belgesindeki örnekler
+node tools/audit-realm.mjs ../vault             # şehir motorunu 14 gün oynatır
 node tools/audit-dependencies.mjs ../vault      # bina → eğitim → yürüyüş zinciri
 node tools/audit-economy.mjs ../vault           # bina, üretim, tüketim
 node tools/audit-battle-report.mjs ../vault     # rapor dili
