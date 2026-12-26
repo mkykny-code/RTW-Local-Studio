@@ -25,7 +25,7 @@ export async function loadRegionalFacade(request,origin,cache=null){
   const t=s.texture;
   if((!s.singleTextureCandidate&&(!Number.isFinite(s.boundsError)||s.boundsError<0||s.boundsError>0.0001))||!t||t.facade!==placement.facade||t.hash!==s.textureHash||!/^[a-f0-9]{8}$/.test(t.hash)||!/^([a-f0-9]{64})$/.test(t.sha256||'')||t.path!=='catalog/rgba-preview/'+t.hash+'.png'||![t.width,t.height].every(v=>Number.isInteger(v)&&v>0&&v<=2048))throw Error('Kale yüzey kimliği');
  }
- const glb=(await verified(model.uv,model.uv.path,16*1024*1024)).buffer,slots=[];
- for(const s of model.slots){const t=s.texture;slots.push({primitive:s.primitive,width:t.width,height:t.height,shadow:s.shadow===true,bytes:await verified(t,'catalog/rgba-preview/'+t.hash+'.png',32*1024*1024)})}
- return {placement,glb,slots,count};
+ const glb=(await verified(model.uv,model.uv.path,16*1024*1024)).buffer,slots=[],failedSlots=[];
+ for(const s of model.slots){const t=s.texture;try{slots.push({primitive:s.primitive,width:t.width,height:t.height,shadow:s.shadow===true,bytes:await verified(t,'catalog/rgba-preview/'+t.hash+'.png',32*1024*1024)})}catch(e){failedSlots.push(s.primitive);console.warn('Kale dokusu doğrulanamadı',s.primitive,e.message)}}
+ return {placement,glb,slots,count,failedSlots};
 }
