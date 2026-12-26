@@ -1,17 +1,18 @@
 // Only exact client bytes; no generated terrain or guessed coordinates.
-export async function openNativeMap({host,jobRequest,layers,initialHash='fb44ccfa'}){
+export async function openNativeMap({host,jobRequest,layers,markers=[],initialHash='fb44ccfa'}){
  const n=2143,valid=layers.filter(x=>/^catalog\/scripts\/map-[a-f0-9]{8}-\d+\.bin\.zlib$/.test(x.previewPath||'')&&x.squareLayouts?.some(s=>s.width===n&&[1,2].includes(s.channels)&&x.bytes===n*n*s.channels)&&/^[a-f0-9]{64}$/.test(x.sha256));
  host.replaceChildren();
  const el=(tag,label)=>{const e=document.createElement(tag);if(label)e.textContent=label;return e};
  const title=el('h3','RTW 2.0 • Orijinal dünya verisi');host.append(title);
  const note=el('p','Harita katmanları yükleniyor. Renkler veri kimliğini gösterir; oyun içi kaplama ve yükseklik henüz uygulanmadı.');host.append(note);
- const select=el('select'),channel=el('select'),load=el('button','Katmanı aç'),zoom=el('input'),reset=el('button','Tüm dünya'),inspect=el('p'),canvas=el('canvas');
+ const select=el('select'),channel=el('select'),load=el('button','Katmanı aç'),zoom=el('input'),reset=el('button','Tüm dünya'),inspect=el('p'),canvas=el('canvas'),city=el('select'),goto=el('button','Şehre git');
+ const cities=markers.filter(m=>m.city_type===8&&Number.isInteger(m.x)&&Number.isInteger(m.y)&&m.x>=1&&m.x<=n&&m.y>=1&&m.y<=n);for(const m of cities)city.add(new Option(m.nameTR||m.nameEN||String(m.wid),String(m.wid)));
  zoom.type='range';zoom.min='0';zoom.max='5';zoom.step='.1';zoom.value='0';
  canvas.width=canvas.height=960;canvas.style.cssText='width:100%;max-width:960px;display:block;background:#121a22;touch-action:none;border-radius:10px';
  for(const x of valid)select.add(new Option(x.module.split('\\').pop()+' · '+x.bytes+' B',x.hash));
  if(valid.some(x=>x.hash===initialHash))select.value=initialHash;
  channel.add(new Option('İlk veri baytı','0'));channel.add(new Option('İkinci veri baytı','1'));
- host.append(select,channel,load,zoom,reset,canvas,inspect);
+ host.append(select,channel,load,zoom,reset,city,goto,canvas,inspect);goto.disabled=!cities.length;
  const ctx=canvas.getContext('2d',{alpha:false}),bitmap=el('canvas');bitmap.width=bitmap.height=n;const bc=bitmap.getContext('2d',{alpha:false});
  let active=null,bytes=null,channels=1,x=n/2,y=n/2,span=n,serial=0,drag=null;
  const palette=[[57,91,61],[99,131,77],[65,116,159],[140,141,139],[155,128,75],[108,137,100],[176,165,117],[69,78,86]];
@@ -22,6 +23,9 @@ export async function openNativeMap({host,jobRequest,layers,initialHash='fb44ccf
   ctx.imageSmoothingEnabled=false;
   // Game data order is x-major: image column=x, row=y.
   ctx.drawImage(bitmap,x-span/2,y-span/2,span,span,0,0,canvas.width,canvas.height);
+  if(/\\map_all_data\.py$/i.test(active.module)){
+   for(const m of cities){const px=((m.x-1)-(x-span/2))*canvas.width/span,py=((m.y-1)-(y-span/2))*canvas.height/span;if(px<0||py<0||px>960||py>960)continue;ctx.beginPath();ctx.arc(px,py,span<600?5:3,0,2*Math.PI);ctx.fillStyle='#eaca8c';ctx.fill();if(span<450){ctx.font='13px system-ui';ctx.fillStyle='#fff';ctx.fillText(m.nameTR||m.nameEN||m.wid,px+7,py-6)}}
+  }
   ctx.strokeStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.moveTo(470,480);ctx.lineTo(490,480);ctx.moveTo(480,470);ctx.lineTo(480,490);ctx.stroke();
   inspect.textContent='Merkez X '+Math.floor(x+1)+' / Y '+Math.floor(y+1)+' | görünür alan '+Math.ceil(span)+' kare';
  }
@@ -49,7 +53,7 @@ export async function openNativeMap({host,jobRequest,layers,initialHash='fb44ccf
   }catch(e){note.textContent='Harita yüklenemedi: '+e.message}finally{load.disabled=false}
  }
  load.onclick=loadLayer;select.onchange=loadLayer;channel.onchange=()=>{if(bytes)raster()};zoom.oninput=draw;
- reset.onclick=()=>{x=y=n/2;zoom.value='0';draw()};
+ reset.onclick=()=>{x=y=n/2;zoom.value='0';draw()};goto.onclick=()=>{const m=cities.find(v=>String(v.wid)===city.value);if(!m)return;x=m.x-1;y=m.y-1;zoom.value='4';draw();inspect.textContent=(m.nameTR||m.nameEN||m.wid)+' | X '+m.x+' Y '+m.y+' | görünüm '+m.facade};
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,cx:x,cy:y}};
  canvas.onpointermove=e=>{if(!drag)return;const r=canvas.getBoundingClientRect();x=drag.cx-(e.clientX-drag.x)*span/r.width;y=drag.cy-(e.clientY-drag.y)*span/r.height;draw()};
  canvas.onpointerup=e=>{if(!drag)return;const r=canvas.getBoundingClientRect();if(bytes&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5){const xx=Math.floor(x-span/2+(e.clientX-r.left)*span/r.width),yy=Math.floor(y-span/2+(e.clientY-r.top)*span/r.height);if(xx>=0&&xx<n&&yy>=0&&yy<n){const p=(xx*n+yy)*channels;inspect.textContent='X '+(xx+1)+' / Y '+(yy+1)+' | WID '+((xx+1)*10000+yy+1)+' | Ham değer '+Array.from(bytes.subarray(p,p+channels)).join(' / ')}}drag=null};
