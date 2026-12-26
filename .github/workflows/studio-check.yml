@@ -15,4 +15,5 @@ jobs:
           node --input-type=module --check < native-map.js
           node --input-type=module --check < world-3d.js
           node --input-type=module --check < world-layers.js
-          node --test city-game.test.mjs
+          node --check world-window.mjs
+          node --test city-game.test.mjs world-window.test.mjs
