@@ -20,4 +20,5 @@ jobs:
           node --check battle-prototype.mjs
           node --check battle-panel.mjs
           node --check troop-panel.mjs
-          node --test battle-prototype.test.mjs city-game.test.mjs world-window.test.mjs regional-facade.test.mjs
+          node --check region-cache.mjs
+          node --test region-cache.test.mjs battle-prototype.test.mjs city-game.test.mjs world-window.test.mjs regional-facade.test.mjs
