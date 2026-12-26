@@ -160,7 +160,21 @@ Kod: `city-placement.mjs`. Deneysel ölçek kalktı. Boyut = facade'ın ilk iki 
 
 Son satırın gerçek ölçümü [Ö]: Studio'nun bu dalında 145 testin hiçbiri `native-map.js`, `world-3d.js` ve `asset-core.js` dosyalarını kullanmaz. V71 ve V74 önerileri bu dosyalara dokunursa insana gider.
 
-**Sınırlar.** Denetim dosya düzeyindedir, değişen satırın sınandığını göstermez. Dakikada 10, günde 200 çağrı varsayılanı ihtiyatlı bir seçimdir, sağlayıcıların resmî sınırı değildir. Model ailesi ad benzerliğinden bulunur. Canlı ücretsiz modelle denenmedi; bulut akışındaki değişiklikler ana dala birleşmeden çalışmaz.
+**Sınırlar.** Denetim dosya düzeyindedir, değişen satırın sınandığını göstermez. Dakikada 10, günde 200 çağrı varsayılanı ihtiyatlı bir seçimdir, sağlayıcıların resmî sınırı değildir. Model ailesi ad benzerliğinden bulunur. Zamanlanmış bulut akışındaki değişiklikler ana dala birleşmeden çalışmaz.
+
+### Canlı görev denemesi
+
+Akış `.github/workflows/rade-live-check.yml`: gerçek Groq (`openai/gpt-oss-120b`), gizli bilgisiz ikinci işte Docker kum havuzu. Depoya yazmaz, dal açmaz.
+
+| Deneme | Sonuç |
+|---|---|
+| Ana daldaki zamanlanmış turlar (bugün, son dördü) | Sağlayıcı yanıt verdi, hepsi başarısız. Boş öneri "patch-rejected" yazıldığı için gerçek neden görünmüyordu |
+| 51995183192 | 4 çağrı, 4 yanıt, 3 "değişiklik yok". Neden: görev yalnız "terrain-id" başlığıydı; planda GDAL, Blender ve olmayan bir PDF vardı |
+| 51995780206 | **Geçti.** 2 çağrı; tek satırlık değişiklik; 41 test, 0 hata; dosyayı testler kullanıyor; hedef sınaması önce kaldı, sonra geçti |
+
+Yapılan: görev tek ve ölçülebilir cümleye çevrildi (`BRIEF`), red gerekçesi sonraki denemede modele veriliyor, hedef sınaması modelden bağımsız yazıldı (`lib/autonomous-acceptance.js`). Yalnız V65'in böyle bir tanımı var; öteki 15 görev için yazılmadan canlı koşulmamalı. Yalnız Groq denendi; hesabın ücretsiz planda olduğu depo ayarına dayanır, buradan doğrulanamaz.
+
+`vercel.json` bu iki geliştirme dalında otomatik dağıtımı kapatır; son commitlerde Vercel kaydı oluşmadı.
 
 ### Yürütme güvenliği
 
@@ -222,6 +236,8 @@ node tools/audit-astc-decode.mjs ../vault       # doku çözücü; ImageMagick g
 node tools/pack-volcano-effect.mjs ../vault scenes3d.npk.part01.zip /tmp/duman.json   # çıktı yalnız Vault'a konur
 node tools/audit-smoke-shader.mjs scenes3d.npk.part01.zip <playwright> # özgün/taşınan gölgelendirici
 node tools/audit-combat-bonuses.mjs ../vault    # yetenek, ekipman, birlik bonusları
+node tools/audit-combinations.mjs ../vault      # komutan × ekipman × yetenek × birlik
+node tools/audit-dependencies.mjs ../vault      # bina → eğitim → yürüyüş zinciri
 node tools/audit-economy.mjs ../vault           # bina, üretim, tüketim
 node tools/audit-battle-report.mjs ../vault     # rapor dili
 node tools/audit-config-variants.mjs ../vault   # _11 ve _9001 tabloları
@@ -242,6 +258,6 @@ RTW-Local-Studio içindeki `docs/oyun-algoritmalari.md` dosyasına taşındı.
 
 **Dalda, inceleme bekliyor:** arazi parçaları, eksen düzeltmesi, 34 modelin malzeme bağı, Hüküm Dağı arazisi, şehir ölçeği, yükseklik karışımı, volkan dumanı, ASTC çözücü, ekonomi kuralları, savaş raporu okuyucusu, saydamlık, oyun kuralları, komutan paneli, kum havuzu, yerel sunucu.
 
-**Doğrulanmadı:** Safari, iPhone, iPad; tam 3D sahne; canlı model çağrısı; `rade-execute.yml`; yerel kurulumun gerçek bilgisayarda çalışması; kuralların çalışan oyunla eşliği.
+**Doğrulanmadı:** Safari, iPhone, iPad; tam 3D sahne; Groq dışındaki sağlayıcılar; `rade-execute.yml`; yerel kurulumun gerçek bilgisayarda çalışması; kuralların çalışan oyunla eşliği.
 
 **Açık görevler:** kuzey-güney aynası; kaynak arazisinin alfa geçişi, normal haritası ve yüksekliği; örnek sahne ve katman görünümünün ekseni; tek dosyalık doku atlası; `native-map.js` ve `world-3d.js` satırlara bölme; kalıcı tek renderer; `consensus-progress.json` içindeki önceki açık işler.
