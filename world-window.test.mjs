@@ -10,3 +10,6 @@ test('neighbor windows overlap and clamp at map edges',()=>{assert.deepEqual(nex
 
 import {overviewTargetToRegion} from './world-window.mjs';
 test('overview camera coordinates roundtrip and clamp at edges',()=>{for(const [x,y] of [[1463,1088],[1151,1331],[12,2132]])assert.deepEqual(overviewTargetToRegion((x-.5)/2143*100-50,(y-.5)/2143*100-50),{x,y});assert.deepEqual(overviewTargetToRegion(-50,50),{x:12,y:2132});assert.throws(()=>overviewTargetToRegion(NaN,0))});
+
+import {panRegion,shiftCameraPose} from './world-window.mjs';
+test('drag recenters region and preserves camera offset at exact raster shift',()=>{const p=panRegion([1462,1087],6.4,-5.8);assert.deepEqual(p,{x:1469,y:1082,dx:6,dy:-6});assert.deepEqual(shiftCameraPose({position:[6,13,6],target:[6,0,-6]},p.dx,p.dy),{position:[0,13,12],target:[0,0,0]});assert.equal(panRegion([11,11],-8,-8),null);assert.deepEqual(panRegion([2129,2129],9,9),{x:2132,y:2132,dx:2,dy:2})});
