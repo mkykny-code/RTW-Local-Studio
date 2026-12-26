@@ -22,3 +22,16 @@ export function openHeightHypothesis(host,data){
  const draw=()=>renderer.render(scene,camera);controls.addEventListener('change',draw);const resize=new ResizeObserver(()=>{const w=Math.max(280,host.clientWidth);renderer.setSize(w,420);camera.aspect=w/420;camera.updateProjectionMatrix();draw()});resize.observe(host);draw();
  return {dispose(){resize.disconnect();controls.dispose();geometry.dispose();material.dispose();renderer.dispose();host.replaceChildren()}};
 }
+
+export function openTerrainTexture(host,bytes){
+ const b=new Uint8Array(bytes),v=new DataView(b.buffer,b.byteOffset,b.byteLength);
+ const magic=[171,75,84,88,32,49,49,187,13,10,26,10];
+ if(b.length<68||magic.some((x,i)=>b[i]!==x)||v.getUint32(12,true)!==0x04030201||v.getUint32(28,true)!==0x93b7||v.getUint32(36,true)!==512||v.getUint32(40,true)!==256)throw Error('KTX biçimi eşleşmedi');
+ const off=64+v.getUint32(60,true);if(off+4>b.length)throw Error('KTX sınırı');const len=v.getUint32(off,true);if(len!==32768||off+4+len>b.length)throw Error('ASTC blok boyutu');
+ host.replaceChildren();const note=document.createElement('p');note.textContent='Orijinal surface_default kaplaması: 512 × 256 ASTC 8×8. Tekrarlı düz yüzey testi; dünya UV eşlemesi doğrulanmadı.';host.append(note);
+ const renderer=new THREE.WebGLRenderer({antialias:true});if(!renderer.extensions.has('WEBGL_compressed_texture_astc')){renderer.dispose();throw Error('Bu cihaz ASTC WebGL kaplamasını desteklemiyor')};host.append(renderer.domElement);renderer.domElement.style.cssText='width:100%;touch-action:none;display:block';
+ const tex=new THREE.CompressedTexture([{data:b.slice(off+4,off+4+len),width:512,height:256}],512,256,THREE.RGBA_ASTC_8x8_Format);tex.colorSpace=THREE.SRGBColorSpace;tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(4,4);tex.needsUpdate=true;
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x101c1b);const camera=new THREE.PerspectiveCamera(45,1,.1,500);camera.position.set(0,65,80);const controls=new OrbitControls(camera,renderer.domElement);controls.maxPolarAngle=Math.PI/2-.02;
+ const geometry=new THREE.PlaneGeometry(100,100);geometry.rotateX(-Math.PI/2);const material=new THREE.MeshBasicMaterial({map:tex});scene.add(new THREE.Mesh(geometry,material));
+ const draw=()=>renderer.render(scene,camera);controls.addEventListener('change',draw);const resize=new ResizeObserver(()=>{const w=Math.max(280,host.clientWidth);renderer.setSize(w,420);camera.aspect=w/420;camera.updateProjectionMatrix();draw()});resize.observe(host);draw();return {dispose(){resize.disconnect();controls.dispose();geometry.dispose();material.dispose();tex.dispose();renderer.dispose();host.replaceChildren()}};
+}
