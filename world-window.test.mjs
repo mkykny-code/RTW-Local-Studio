@@ -7,3 +7,6 @@ test('empty candidate region is valid',()=>{const g={origin:[0,0],x0:0,y0:0,widt
 
 import {nextRegion} from './world-window.mjs';
 test('neighbor windows overlap and clamp at map edges',()=>{assert.deepEqual(nextRegion([100,100],1,0),{x:112,y:101});assert.deepEqual(nextRegion([15,15],-1,-1),{x:12,y:12});assert.equal(nextRegion([11,11],-1,0),null);assert.throws(()=>nextRegion([100,100],0,0))});
+
+import {overviewTargetToRegion} from './world-window.mjs';
+test('overview camera coordinates roundtrip and clamp at edges',()=>{for(const [x,y] of [[1463,1088],[1151,1331],[12,2132]])assert.deepEqual(overviewTargetToRegion((x-.5)/2143*100-50,(y-.5)/2143*100-50),{x,y});assert.deepEqual(overviewTargetToRegion(-50,50),{x:12,y:2132});assert.throws(()=>overviewTargetToRegion(NaN,0))});
