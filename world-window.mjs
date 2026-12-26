@@ -80,3 +80,6 @@ export function groundTextureTransform(x0,y0,size=23,rate=8/23){
  const fract=v=>v-Math.floor(v);
  return {repeat:[size*rate,-size*rate],offset:[fract((x0-.5)*rate),fract(-(y0-.5)*rate)]};
 }
+
+// Button navigation preserves the camera pose relative to the new region.
+export function buttonCameraPose(pose,dx,dy){const move=v=>[v[0]+dx,v[1],v[2]-dy];return shiftCameraPose({position:move(pose.position),target:move(pose.target)},dx,dy);}
