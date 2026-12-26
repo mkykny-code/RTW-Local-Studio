@@ -14,3 +14,4 @@ jobs:
         run: |
           node --input-type=module --check < native-map.js
           node --input-type=module --check < world-3d.js
+          node --test city-game.test.mjs
