@@ -77,7 +77,7 @@ export const secondsUntilMove=(stored,perSecond=LIMITS.vitalityPerSecond)=>Math.
 
 // UserResData.getResAmount: saatlik üretim. Yüzük katkısı yalnız bina üretimine uygulanır.
 export const productionPerHour=({field=0,build=0,city=0,legion=0,buff=0,ring=0,faction=0,ringBuild=0})=>(field+build+city+legion)*(100+buff+ring+faction)/100+build*ringBuild/100;
-export const stockAfter=(stock,perHour,seconds,max)=>stock>=max?stock:Math.max(0,Math.min(max,stock+perHour*seconds/3600));
+export const stockAfter=(stock,perHour,seconds,max)=>stock>=max?stock:Math.max(0,Math.min(max,stock+int(perHour*seconds/3600)));
 // TaxData.update
 export const taxCount=seconds=>Math.min(LIMITS.taxMax,Math.max(0,int(num(seconds)/LIMITS.taxInterval)));
 // BuildData.getBuildResNeed / getBuildTimeCost
