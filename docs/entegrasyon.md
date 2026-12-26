@@ -63,6 +63,33 @@ Tek parçalar: `commanderSkillBonuses`, `equipmentBonuses`, `subEffectPool`, `eq
 
 Saygı ve seviye: `respectLevel`, `respectProgress`, `heroLevelForExp`, `commandAtLevel`, `titlePointsMissing`, `freeSkillPoints`. Nitelik penceresi: `attributeShown` (taban ve sunucu eki), `attribute` (toplam).
 
+## Komutan ekranının durumu: `commander-desk.mjs`
+
+Ekranı bununla kurun; `commanderLoadout` çağrılarını kendisi yapar.
+
+```js
+const desk=createCommanderDesk({tables:T,heroid:100001,level:50,respect:respectThreshold(T.hero[100001],T.pay_skill_points,25)});
+const open=desk.view().titles.flatMap(t=>t.skills).filter(s=>s.canLearn);
+show(desk.learn(open[0].id),desk.view().points);
+const weapon=desk.slotOptions(1).find(o=>o.ok),refused=desk.equip(weapon.item); // alt özellik gerekiyorsa refused.choices dolu döner
+const worn=refused.ok?refused:desk.equip(weapon.item,{sub:refused.choices[0]});
+const armies=[{200001:300},{200002:300}].map(a=>desk.battleSide(a));
+show(worn,armies[0].need,runBattle({attacker:armies[0].side,defender:armies[1].side,tables:{skill:T.skill,skill_detail:T.skill_detail},random:seeded(1)}).outcome);
+```
+
+| İşlev | Not |
+|---|---|
+| `view(birlikler)` | `points`, `titles[].skills[]` (`canLearn`, `reason`), `slots[]` (`locked`, `item`), `loadout` |
+| `learnOption`, `learn` | Bir puan verir; ret nedeni `reason` |
+| `reset()` | Bütün puanları döndürür; bedel `SKILL_RESET_COST` 20 mücevherdir, düşmek size kalır. Oyunda tek puan geri alınmaz |
+| `slotOptions(yuva)`, `equip`, `unequip` | `SLOTS` 1–4; reddedilen ekipman `reason` taşır |
+| `setTroopSkill`, `troopSkillLevel` | Birlik yetenekleri 1. seviyeden başlar |
+| `setLevel`, `setRespect` | Harcanmış puan yetmezse reddedilir |
+| `battleSide({birlik: asker})` | `runBattle` tarafı; `need` gereken komuta, `unapplied` savaş niteliğine çevrilmeyen etkiler |
+| `snapshot()`, `restore(kayıt)` | JSON; bozuk kayıt reddedilir (`DESK_VERSION`) |
+
+`LEADERSHIP`, her komutanın güç, odak ve hızını birliklerine yansıtan üç doğal yetenektir; `battleSide` bunları kendisi ekler.
+
 ## Yetenek açıklaması
 
 ```js
@@ -136,6 +163,22 @@ show(report.usable,report.issues,report.unknown,damageSamples(report).filter(s=>
 - `usable` yanlışsa raporu ölçümde kullanmayın; oynatmada sorunu yazın.
 - Cümle kurmak için `renderReport`; metinler Vault'taki dil tablolarından verilir.
 - Öteki adlar: `splitReport`, `eventProblem`, `auditReport`, `actionOrder`, `effectRef`, `conditionRef`, `signatureOf`, `MODIFIERS`, `PHASES`, `TRIGGERS`, `OUTCOMES`, `REPORT_LIMITS`.
+
+## Savaş akışı: `battle-flow.mjs`
+
+```js
+const troopOf=(attack,k)=>Object.values(T.troop).filter(t=>t.attack_type===attack)[k];
+const force=(id,speed)=>({commander:{id,level:20,attributes:{7:speed}},troops:[{troop:troopOf(1,0),soldiers:500},{troop:troopOf(2,0),soldiers:500}],skills:[]});
+const fight=runBattle({attacker:force(1,120),defender:force(2,110),tables:{skill:T.skill,skill_detail:T.skill_detail},random:seeded(7)});
+show(fight.outcome,fight.resolved,fight.rounds,parseReport(fight.text).issues,fight.ties.length);
+```
+
+- Sıra, hedef, bekleme süresi, durum etkileri ve tetiklenme anları işlenir; en çok 10 tur sürer.
+- **Hasar yoktur.** `resolve` verilmezse kimse asker kaybetmez, `outcome` `null` ve `resolved` `false` olur. Ekranda "sonuç hesaplanamıyor" yazın, kazanan uydurmayın.
+- Deneme için `resolve({kind,source,target,skill,detail,effect,value,round})` tam sayı `{amount,lost}` döndürür. Ekranda "deneysel" etiketi şarttır.
+- `text` özgün rapor biçimindedir; canlandırmayı `parseReport(fight.text).events` ile kurun. Hasarsız savaşta `usable` yanlıştır (ölçülecek hasar yok); okuma sorununu `issues` ile denetleyin.
+- `skills` içinde `owner` 0 komutan, 1–3 birliktir. `land:1` boş arazidir.
+- `ASSUMPTIONS` oyunda kanıtı bulunmayan seçimleri, `ties` hız eşitliklerini, `unsupported` işlenmeyen etkileri listeler. `STATUS` durum etkisi numaralarıdır.
 
 ## Yapılmaması gerekenler
 
