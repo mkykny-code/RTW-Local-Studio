@@ -7,7 +7,7 @@ export const PHASES=Object.freeze({1:'savaş başlar',2:'hazırlık başlar',3:'
 export const TRIGGERS=Object.freeze({7:'her tur başında',9:'her eylemden önce',13:'yetenekten önce',14:'yetenekten sonra',17:'saldırı yaparken',18:'saldırıya uğrarken',19:'etki vermeden önce',20:'etki almadan önce',21:'etki verdikten sonra',22:'etki aldıktan sonra'});
 export const OUTCOMES=Object.freeze({117:'saldıran kazandı',118:'berabere, savaş sürer',120:'berabere, saldıran döner',122:'savunan kazandı',123:'iki taraf da yok oldu',124:'karşı tarafta komutan yok'});
 // Her olayın alan sırası: harf = tür, yer = sıra. tb_cfg_client_report_normal_keyword şablonlarından; tools/audit-battle-report.mjs Vault ile karşılaştırır.
-// H birlik konumu, h birlik simgesi, S yetenek, E etki (≥100000 ise kimlik+parametre), X koşul, A nitelik, D sayı, J yetenek türü, G saldırı türü, C karakter türü, P özel birlik, R ırk, T ekipman etkisi, Q ve K ad, b/L/B/U yer ve oyuncu.
+// H birlik konumu, h birlik simgesi, S yetenek, E etki (≥100000 ise kimlik+parametre), X koşul, A nitelik, D sayı, J yetenek türü, G saldırı türü, C karakter türü (1 yerleşik savunucu), P özel birlik, R ırk, T birlik sınıfı (atlı, okçu…), Q rakip kademesi, K arazi türü, b/L/B/U yer ve oyuncu.
 const SIGNATURES={H:[5,6,10,11,74,78,94,95,96,97,98,99,100,103,104,105,106,107,108,110,111,114,119,141,153,205,303],D:[9,12,135],DH:[14],HS:[18,20,21,22,23,28,116,183],hS:[182],HHS:[24,73,77,91,93],HEX:[25,26],HSE:[27],HSHDA:[29],HE:[30,31,32,33,34,35,36,186,187],HSHADD:[37,41],HSHADDD:[38,42],HSHDDDD:[39,40,43,44],HSHDEDD:[45],HSHDDD:[46],HSH_D:[47,48,161,162,163,164,184,185],HSHED:[49,50,51,52,61,62],HSHJD:[53,54,55,56],HSHGD:[57,58,59,60],HSHTD:[63,64],HSHCD:[65,175,176,177],HSHPD:[171,172,173,174],HSHRD:[178,179,180,181],HSHQD:[188,189,190,191],HSHKD:[192,193,194,195],HSH:[66,70,79,80,81,82,83,87,223],HSHE:[67,71,75,84],HSHS:[72,76],HH:[68,69,101,102,115],HSEH:[85,86],HHSE:[88,89,90,92],HEE:[109],HDEDD:[112,113],L:[137,138,139],B:[140],U:[157],b:[158],HD:[302,415]};
 export const signatureOf=Object.freeze(Object.fromEntries(Object.entries(SIGNATURES).flatMap(([s,ids])=>ids.map(i=>[i,s]))));
 // Yüzde değiştiriciler: [ne, yön, kapsam alanı]. Raporun saydığı bütün çarpan türleri bunlardır; nasıl birleştikleri raporda YAZMAZ.
@@ -16,10 +16,10 @@ export const MODIFIERS=Object.freeze(Object.fromEntries([
  ...MOD('verilen hasar',null,[[161,162]]),...MOD('alınan hasar',null,[[163,164]]),...MOD('verilen iyileşme',null,[[47,48]]),...MOD('alınan iyileşme',null,[[184,185]]),
  ...MOD('verilen etki','effect',[[51,52]]),...MOD('alınan etki','effect',[[49,50]]),...MOD('etki altındayken alınan hasar','effect',[[61,62]]),
  ...MOD('verilen hasar','skillType',[[55,56]]),...MOD('alınan hasar','skillType',[[53,54]]),...MOD('verilen hasar','attackType',[[59,60]]),...MOD('alınan hasar','attackType',[[57,58]]),
- ...MOD('verilen hasar','equipment',[[63,0]]),...MOD('alınan hasar','equipment',[[0,64]]),...MOD('verilen hasar','character',[[65,175]]),...MOD('alınan hasar','character',[[176,177]]),
+ ...MOD('verilen hasar','troopType',[[63,0]]),...MOD('alınan hasar','troopType',[[0,64]]),...MOD('verilen hasar','character',[[65,175]]),...MOD('alınan hasar','character',[[176,177]]),
  ...MOD('verilen hasar','specialArmy',[[171,172]]),...MOD('alınan hasar','specialArmy',[[173,174]]),...MOD('verilen hasar','race',[[178,179]]),...MOD('alınan hasar','race',[[180,181]]),
  ...MOD('verilen hasar','opponent',[[188,189]]),...MOD('alınan hasar','opponent',[[190,191]]),...MOD('verilen hasar','land',[[192,193]]),...MOD('alınan hasar','land',[[194,195]])]));
-const SCOPE={E:'effect',J:'skillType',G:'attackType',T:'equipment',C:'character',P:'specialArmy',R:'race',Q:'opponent',K:'land'};
+const SCOPE={E:'effect',J:'skillType',G:'attackType',T:'troopType',C:'character',P:'specialArmy',R:'race',Q:'opponent',K:'land'};
 // Etki numarası: 100000 ve üstü "kimlik·100000 + parametre"dir (replaceEffect). Koşullarda sınır >100000'dir (replaceConditionEffect).
 export const effectRef=v=>v===null||v===0?null:v>=100000?{id:Math.floor(v/100000),param:v%100000}:{id:v,param:null};
 export const conditionRef=v=>v===null?null:v>100000?{id:Math.floor(v/100000),param:v%100000,text:TRIGGERS[Math.floor(v/100000)]??null}:{id:v,param:null,text:TRIGGERS[v]??null};
