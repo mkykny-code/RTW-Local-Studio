@@ -6,7 +6,7 @@ import * as G from './game-rules.mjs';
 import {scalesWithLevel} from './combat-bonuses.mjs';
 const {productionPerHour,stockAfter,distance,skillEffect}=G;
 // Girdiler rastgele ve yapaydır; sonuçlar özgün istemci işlevlerinin yalıtılmış bir yorumlayıcıda verdiği değerlerdir. Oyun verisi içermez.
-// Aynı karşılaştırma gerçek tablolarla 71.568 durumda (22.436 + 49.132) yapıldı: tools/compare-client-replay.mjs.
+// Aynı karşılaştırma gerçek tablolarla 81.193 durumda (22.436 + 49.132 + 9.625) yapıldı: tools/compare-client-replay.mjs.
 const cases=JSON.parse(readFileSync(new URL('./client-replay.json',import.meta.url))),same=(name,f)=>test('original client agrees: '+name,()=>{assert.ok(cases[name].length>=18);for(const [input,want] of cases[name]){const got=f(input);if(typeof want==='number')assert.ok(Math.abs(got-want)<1e-6*Math.max(1,Math.abs(want)),JSON.stringify({input,want,got}));else assert.deepEqual(got,want,JSON.stringify(input))}});
 same('conditions',([rows,owned,faction])=>!missingConditions(rows,owned,faction).length);
 same('orders',ordersNow);same('nextOrder',secondsToNextOrder);same('power',ringPower);

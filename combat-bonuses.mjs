@@ -1,6 +1,6 @@
 // Savaşa giren bonusların istemci tablolarından çözümü. Kaynak: tb_cfg_skill, skill_detail, skill_effect, effect, equipment, multiple_effect, troop; db_data/common_data.py; hero/hero_data.py; skill/skill_util.py.
 // Hasar formülü YOKTUR: katkılar ayrı ayrı döner, birbirine çarpılmaz. Sunucunun bunları nasıl birleştirdiği istemcide yazmıyor.
-import {skillEffect,skillChance,equipmentAttributes,refinedEffect,commandAtLevel,respectLevel,titlePointsMissing,LIMITS} from './game-rules.mjs';
+import {skillEffect,skillChance,equipmentAttributes,refinedEffect,commandAtLevel,respectLevel,titlePointsMissing,equipmentShown,LIMITS} from './game-rules.mjs';
 export const ATTRIBUTE=Object.freeze({0:'tümü',1:'hasar',2:'hasar aralığı',3:'güç',4:'odak',5:'savunma',6:'direnç',7:'hız',8:'kuşatma',9:'can',10:'komuta'});
 export const SKILL_TYPE=Object.freeze({0:'normal saldırı',1:'ekipman',2:'taktik',3:'aktif',4:'takip',5:'komuta',6:'birlik özelliği'});
 // 0-7 SkillAttackType sabitleridir. 8 ve 9 istemcide adlandırılmaz; yetenek metinlerinden okundu.
@@ -48,7 +48,7 @@ const bonus=(effect,param,value,from)=>({...(decodeEffect(effect,param,value)??{
 // Komutana özel ekipmanın değişmez etkisi (unique_effect) de aynı arıtmayla büyür; limited_hero yoksa istemci onu hesaba katmaz (isEquipmentHasEffect).
 // rarity verilirse seviye sınırları denetlenir.
 export function equipmentBonuses(item,{strengthen=0,mastery=100,subs=[],refine=0}={},effects={},rarity=null){
- if(rarity){if(strengthen>rarity.strengthen_level_max)throw Error('Güçlendirme sınırı '+rarity.strengthen_level_max);if([refine,...subs.map(s=>s.refine??0)].some(r=>r>rarity.refine_level_max))throw Error('Arıtma sınırı '+rarity.refine_level_max)}
+ if(rarity){if(!Number.isInteger(strengthen)||strengthen<0||strengthen>rarity.strengthen_level_max)throw Error('Güçlendirme sınırı '+rarity.strengthen_level_max);if([refine,...subs.map(s=>s.refine??0)].some(r=>!Number.isInteger(r)||r<0||r>rarity.refine_level_max))throw Error('Arıtma sınırı '+rarity.refine_level_max)}
  if(item.limited_hero>0&&item.unique_effect)subs=[...subs,{id:item.unique_effect,refine}];
  const bonuses=item.attributes.length?equipmentAttributes(item,strengthen,mastery).map(a=>bonus(a.effect,a.param,a.value,'nitelik')):[],battle=[];for(const {id,refine=0} of subs){const e=effects[id];if(!e)throw Error('Alt özellik '+id);for(const t of e.effects)bonuses.push(bonus(t[0],t[1],levelled(t[0],t[2],refine+1),id));for(const skill of e.battle_effects)battle.push({skill,level:refine+1,sub:id})}
  return {bonuses,battle};
@@ -78,6 +78,7 @@ export function commanderSkillBonuses(groups,learned,effects){
 }
 // Puan = seviye + saygı kademesi + etkinlik (getRemainSkillPoint). Unvan sırası getPointToUnlockTitle, 3. ve 4. unvan R3 ve R5 (RESPECT_ACTION 1 ve 2).
 export function skillPointAudit(groups,learned,{level,respect,buff=0}){
+ const known=new Map(groups.flatMap(g=>g.map((id,j)=>[id,skillCap(j)]))),bad=Object.entries(learned).filter(([id,l])=>!known.has(Number(id))||!Number.isInteger(l)||l<0||l>known.get(Number(id)));if(bad.length)return {total:level+respect+buff,spent:NaN,left:NaN,used:[],errors:bad.map(([id,l])=>'geçersiz yetenek '+id+':'+l)};
  const used=groups.map(g=>g.reduce((n,id)=>n+(learned[id]||0),0)),total=level+respect+buff,spent=used.reduce((a,b)=>a+b,0),errors=[];
  if(spent>total)errors.push('puan '+spent+'/'+total);groups.forEach((g,i)=>{const own=learned[g[0]]||0;if(own&&titlePointsMissing(i,used)>0)errors.push((i+1)+'. unvan için '+titlePointsMissing(i,used)+' puan eksik');if(used[i]&&(i===2&&respect<3||i===3&&respect<5))errors.push((i+1)+'. unvan saygıyla açılmadı')});
  return {total,spent,left:total-spent,used,errors};
@@ -89,12 +90,28 @@ export function canEquip(hero,item,{respect=0,equipAny=false}={}){
 }
 // Bütün zinciri kurar. Kural dışı bir seçim sessizce düzeltilmez; errors dolu döner ve katkı hesaplanmaz.
 // equipment: [{item, rarity, strengthen, mastery, refine, sub}] — sub, ekipmanın çektiği tek alt özelliktir. Hasar hesaplanmaz.
+// 5004: "ekipmandan gelen temel nitelikler +%" (5005 azaltır; hiçbir kayıtta yok). Yalnız dört unvanda bulunur ve yalnız ekipmanın attributes satırını büyütür;
+// alt özellik ve özel etki kapsam dışıdır. İstemcide bu numarayı okuyan hesap YOKTUR: sonuç, sunucudan gelen toplam nitelik ekinin içindedir.
+export const equipmentBoost=bonuses=>bonuses.filter(b=>b.id===5004||b.id===5005).reduce((n,b)=>n+(b.id===5004?1:-1)*b.raw/100,0);
+// Ustalık ve 5004 çarpmadır, yani sıra ancak ara yuvarlama varsa sonucu değiştirir. Olası beş yuvarlamanın en küçüğü ve en büyüğü döner; tek değer uydurulmaz.
+// exact: hiç yuvarlama yok. shown: ustalık ekranda yazan tam sayıya uygulanır, sonra 5004.
+export function equipmentBaseRange(item,{strengthen=0,mastery=100,boost=0}={}){
+ return equipmentAttributes(item,strengthen,100).map(({effect,param,value})=>{const hp=effect%100===9,unit=hp?1:100,m=mastery/100,b=1+boost/100,t=v=>Math.trunc(v+1e-9),exact=value*m*b/unit,shown=equipmentShown(value,mastery,{hp});
+  const all=[exact,t(value*m*b)/unit,t(t(value*m)*b)/unit,t(t(value*b)*m)/unit,shown*b,t(shown*b)];return {effect,param,exact,shown:shown*b,low:Math.min(...all),high:Math.max(...all)}});
+}
+export const MAX_TROOPS=3; // Army.MAX_TROOP_COUNT; aynı birlik iki kez konamaz
 export function commanderLoadout({hero,points,level=1,respect:amount=0,buff=0,learned={},equipment=[],troops=[]},effects){
- const respect=respectLevel(hero,points,amount)??0,groups=skillGroups(hero.skill),errors=[...skillPointAudit(groups,learned,{level,respect,buff}).errors];if(amount<hero.respect)errors.push('komutan katılmadı');
+ // Girdi hatası da errors listesine yazılır; işlev kullanıcı girdisi yüzünden hata atmaz.
+ const input=[];if(!Number.isInteger(level)||level<1||level>LIMITS.heroLevel)input.push('seviye 1–'+LIMITS.heroLevel+' olmalı');if(!Number.isFinite(amount)||amount<0)input.push('saygı geçersiz');if(!Number.isInteger(buff)||buff<0)input.push('etkinlik puanı geçersiz');
+ if(!hero?.is_release||!hero.require_influence_level)input.push('komutan yayınlanmamış');if(troops.length>MAX_TROOPS)input.push('en çok '+MAX_TROOPS+' birlik');if(troops.some(t=>!t))input.push('birlik yok');else if(new Set(troops.map(t=>t.troop_id)).size<troops.length)input.push('aynı birlik iki kez');
+ for(const e of equipment){if(!e?.item||!e.rarity){input.push('ekipman veya nadirlik satırı eksik');continue}const {strengthen=0,refine=0,mastery=100}=e,own=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max;if(!own(strengthen,e.rarity.strengthen_level_max))input.push('güçlendirme '+strengthen);if(!own(refine,e.rarity.refine_level_max))input.push('arıtma '+refine);if(mastery!==50&&mastery!==100)input.push('ustalık oranı 50 ya da 100 olmalı')}
+ if(input.length)return {respect:null,errors:input};
+ const respect=respectLevel(hero,points,amount),groups=skillGroups(hero.skill),errors=[...skillPointAudit(groups,learned,{level,respect,buff}).errors];if(amount<hero.respect)errors.push('komutan katılmadı');if(errors.some(e=>e.startsWith('geçersiz')))return {respect,errors};
  const skills=commanderSkillBonuses(groups,learned,effects),equipAny=skills.bonuses.some(b=>b.effect===EQUIP_ANY),slots=new Set(),bonuses=[...skills.bonuses],battle=[...skills.battle];
  for(const e of equipment){const {item}=e;if(slots.has(item.position))errors.push('yuva '+item.position+' dolu');slots.add(item.position);if(!canEquip(hero,item,{respect,equipAny}))errors.push('giyilemez '+item.equipment_id);
   if(e.sub&&!item.special_effect.some(([id])=>id===e.sub))errors.push('alt özellik '+e.sub);const r=equipmentBonuses(item,{strengthen:e.strengthen,mastery:e.mastery,refine:e.refine,subs:e.sub?[{id:e.sub,refine:e.refine}]:[]},effects,e.rarity);bonuses.push(...r.bonuses);battle.push(...r.battle)}
  if(errors.length)return {respect,errors};
  const own={command:commandAtLevel(hero,level)};for(const [k,a] of [['power',3],['focus',4],['speed',7],['command',10]]){const mine=bonuses.filter(b=>b.owner==='komutan'&&(b.attribute===a||(b.attribute===0&&a!==10)));own[k+'Flat']=mine.filter(b=>!b.percent).reduce((n,b)=>n+b.value,0);own[k+'Percent']=mine.filter(b=>b.percent).reduce((n,b)=>n+b.value,0)}
- return {respect,errors,commander:own,bonuses,battle,troops:troops.map(t=>({troop:t.troop_id,attributes:troopContributions(t,bonuses)}))};
+ const boost=equipmentBoost(bonuses);
+ return {respect,errors,commander:own,equipmentBoost:{percent:boost,items:boost?equipment.map(e=>({equipment:e.item.equipment_id,attributes:equipmentBaseRange(e.item,{strengthen:e.strengthen,mastery:e.mastery,boost})})):[]},bonuses,battle,troops:troops.map(t=>({troop:t.troop_id,attributes:troopContributions(t,bonuses)}))};
 }

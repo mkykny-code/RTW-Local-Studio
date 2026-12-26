@@ -15,7 +15,7 @@ test('troop contributions stay separate and skip other troops',()=>{const r=troo
 // — Komutan zinciri. Satırlar yapaydır; gerçek tablolarla tools/audit-combinations.mjs çalışır. —
 import {commanderSkillBonuses,skillPointAudit,canEquip,commanderLoadout,skillGroups,skillCap,scalesWithLevel} from './combat-bonuses.mjs';
 const FX=Object.fromEntries([[1,[[3003,0,100]],[9001],901],[901,[[3003,0,3000]],[9101]],[2,[[4001,0,200]],[]],[3,[],[9002]],[4,[],[9003],904],[904,[[5501,0,1]],[9003]],...[5,6,7,8,9,10,11,12].map(i=>[i,[],[]]),[50,[[4005,101,300],[5500,0,2]],[9050]],[60,[[3004,0,500]],[]]].map(([id,effects,battle_effects,max_effect_id=0])=>[id,{effects,battle_effects,max_effect_id}]));
-const HERO={heroid:7,race_id:2,respect:1000,require_influence_level:1,command_base:100,command_grow:100,skill:'1,2,3;4,5,6;7,8,9;10,11,12'},PTS=Object.fromEntries(Array.from({length:25},(_,i)=>[101+i,{respect_add_count:(i+1)*100}])),RAR={strengthen_level_max:1,refine_level_max:5,refine_cost:[[1,1],[2,1],[3,2],[4,2],[5,3]]};
+const HERO={heroid:7,is_release:1,race_id:2,respect:1000,require_influence_level:1,command_base:100,command_grow:100,skill:'1,2,3;4,5,6;7,8,9;10,11,12'},PTS=Object.fromEntries(Array.from({length:25},(_,i)=>[101+i,{respect_add_count:(i+1)*100}])),RAR={strengthen_level_max:1,refine_level_max:5,refine_cost:[[1,1],[2,1],[3,2],[4,2],[5,3]]};
 const IT=o=>({equipment_id:1,rarity:4,position:1,limited_hero:0,limited_race:[],attributes:[[0,3003,0,1000],[1,3003,0,1550]],special_effect:[[50,1]],unique_effect:0,...o}),TROOP={troop_id:200001,damage_base:100,defense_base:100,resistance_base:100,speed_base:100,siege_base:100,hp:10,base_type:1,attack_type:1,race_id:2,special_type:[]},G4=skillGroups(HERO.skill);
 test('titles cap at 15 and others at 7; the last title level replaces the effect',()=>{
  assert.deepEqual([skillCap(0),skillCap(1),skillCap(2)],[15,7,7]);const at=l=>commanderSkillBonuses(G4,{1:l},FX);assert.equal(at(14).bonuses[0].value,14);assert.deepEqual(at(14).battle,[{skill:9001,level:14,source:1,maxed:false}]);
@@ -37,4 +37,14 @@ test('the whole chain at R25 adds its parts and refuses illegal choices',()=>{
  const base={hero:HERO,points:PTS,level:50,respect:3500,learned:{1:15,2:5,4:15,5:5},equipment:[{item:IT({limited_race:[1]}),rarity:RAR,strengthen:1,mastery:100,refine:5,sub:50}],troops:[TROOP]},x=commanderLoadout(base,FX);
  assert.deepEqual(x.errors,[]);assert.equal(x.respect,25);assert.equal(x.commander.command,50);assert.equal(x.commander.powerFlat,45.5);assert.equal(x.troops[0].attributes[1].flat,10);assert.equal(x.troops[0].attributes[5].flat,18);assert.equal(x.battle.length,3);
  assert.deepEqual(commanderLoadout({...base,learned:{1:15,2:5,5:5}},FX).errors,['giyilemez 1']);assert.match(commanderLoadout({...base,respect:999},FX).errors.join(),/katılmadı/);assert.match(commanderLoadout({...base,equipment:[base.equipment[0],base.equipment[0]]},FX).errors.join(),/yuva 1 dolu/);assert.match(commanderLoadout({...base,equipment:[{...base.equipment[0],sub:60}]},FX).errors.join(),/alt özellik 60/);
+});
+import {equipmentBoost,equipmentBaseRange,MAX_TROOPS} from './combat-bonuses.mjs';
+test('5004 grows only the base row and stays a range while mastery is half',()=>{
+ const item=IT({attributes:[[0,3003,0,1550,4009,0,5]]}),fx={...FX,3:[]};const at=(mastery,boost)=>equipmentBaseRange(item,{mastery,boost}).map(x=>[x.exact,x.shown,x.low,x.high].map(v=>Math.round(v*1000)/1000));
+ assert.deepEqual(at(100,0),[[15.5,15,15,15.5],[5,5,5,5]]);assert.deepEqual(at(50,0),[[7.75,7,7,7.75],[2.5,2,2,2.5]]);assert.deepEqual(at(100,30)[0],[20.15,19.5,19,20.15]);
+ const x=equipmentBonuses({...item,special_effect:[]},{},fx).bonuses;assert.equal(equipmentBoost([...x,{id:5004,raw:3000}]),30);assert.equal(equipmentBoost([{id:5005,raw:200}]),-2);
+});
+test('wrong input comes back as errors and never throws',()=>{
+ const base={hero:HERO,points:PTS,level:50,respect:3500,troops:[TROOP]},bad=o=>commanderLoadout({...base,...o},FX).errors;assert.deepEqual(bad({}),[]);assert.equal(MAX_TROOPS,3);
+ for(const o of [{level:0},{level:51},{level:'50'},{respect:NaN},{respect:-1},{buff:-1},{learned:{999:1}},{learned:{1:1.5}},{learned:{2:8}},{troops:[TROOP,TROOP]},{troops:[null]},{hero:{...HERO,is_release:0}},{hero:undefined},{equipment:[null]},...[{refine:-1},{refine:6},{strengthen:.5},{mastery:75}].map(x=>({equipment:[{item:IT(),rarity:RAR,...x}]}))])assert.ok(bad(o).length,JSON.stringify(o));
 });

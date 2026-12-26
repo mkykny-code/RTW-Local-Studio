@@ -174,6 +174,21 @@ Akış `.github/workflows/rade-live-check.yml`: gerçek Groq (`openai/gpt-oss-12
 
 Yapılan: görev tek ve ölçülebilir cümleye çevrildi (`BRIEF`), red gerekçesi sonraki denemede modele veriliyor, hedef sınaması modelden bağımsız yazıldı (`lib/autonomous-acceptance.js`). Yalnız V65'in böyle bir tanımı var; öteki 15 görev için yazılmadan canlı koşulmamalı. Yalnız Groq denendi; hesabın ücretsiz planda olduğu depo ayarına dayanır, buradan doğrulanamaz.
 
+**Sağlayıcı denetimi** (`rade-provider-check.yml`, 52000013683). Her ayarlı sağlayıcıya bir gerçek çağrı yapılır ve yanıtın içeriği denetlenir. Sonuç: Groq doğru yanıt verdi. NVIDIA, Gemini, OpenRouter, Cerebras, Mistral, SambaNova, Hugging Face, CLOD ve Cloudflare için **GitHub Actions'ta anahtar yok**; bu yüzden denenemedi. Ana daldaki "NVIDIA yedeği" de anahtar olmadığı için çalışmaz. Vercel ortamındaki anahtarlar buradan görülmez.
+
+**Kota ve yineleme** (`lib/autonomous-retry.js`):
+
+| Durum | Önce | Şimdi |
+|---|---|---|
+| Başarılı bir görev | 3 çağrı (yoklama, plan, öneri) | 1 çağrı |
+| İş olmayan tur | 1 yoklama; 5 dakikada bir, günde 288'e kadar | 0 çağrı |
+| Aynı girdiyle başarısızlık | 12 deneme, beklemesiz | En çok 3; 15 dk, 30 dk… bekleme |
+| "Değişiklik gerekmiyor" yanıtı | 12 deneme | 2 deneme |
+| Kota doldu | Deneme hakkı gidiyordu | Hak gitmez; doğrulanmış yedek varsa bir kez ona geçer |
+| Tanımı olmayan görev | Planlanıp boşa harcanıyordu | Canlı koşmaz (`isReady`) |
+
+Görev tanımı, kaynak dosya veya model listesi değişirse sayaç sıfırlanır. Canlı doğrulama 52000013553: tek çağrıyla öneri, sonraki turda 0 çağrı, 41 test ve hedef sınaması geçti. Bu kurallar ana dala birleşmeden zamanlanmış akışlarda çalışmaz.
+
 `vercel.json` bu iki geliştirme dalında otomatik dağıtımı kapatır; son commitlerde Vercel kaydı oluşmadı.
 
 ### Yürütme güvenliği
@@ -237,6 +252,7 @@ node tools/pack-volcano-effect.mjs ../vault scenes3d.npk.part01.zip /tmp/duman.j
 node tools/audit-smoke-shader.mjs scenes3d.npk.part01.zip <playwright> # özgün/taşınan gölgelendirici
 node tools/audit-combat-bonuses.mjs ../vault    # yetenek, ekipman, birlik bonusları
 node tools/audit-combinations.mjs ../vault      # komutan × ekipman × yetenek × birlik
+node tools/check-integration-doc.mjs ../vault    # entegrasyon belgesindeki örnekler
 node tools/audit-dependencies.mjs ../vault      # bina → eğitim → yürüyüş zinciri
 node tools/audit-economy.mjs ../vault           # bina, üretim, tüketim
 node tools/audit-battle-report.mjs ../vault     # rapor dili

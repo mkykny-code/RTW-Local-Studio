@@ -18,6 +18,8 @@ const F={conditions:([c,own,f])=>!E.missingConditions(c,own,f).length,visible:a=
  learn:([h,l,e])=>{const b=C.commanderSkillBonuses(C.skillGroups(H[h].skill),l,M).bonuses.filter(b=>b.id===e);return b.length?b[0].raw:null},
  refineCost:([r,n])=>G.refineStep(R[r],n)??0,refineTotal:([r,n])=>G.refineTotal(R[r],n),mastery:p=>G.equipmentMastery({mastery:1},p,L).addPercent,withLevel:([i,v,l])=>C.scalesWithLevel(i)?v*l:v,
  hasEffect:([e,st,sub,f])=>raw(e,st,sub,0,f),heroEffect:([e,st,sub,f,rf])=>f===5006?raw(e,st,sub,rf,f):undefined,
+ attribute:([h,k,l,add])=>{const x=G.attributeShown(H[h][k+'_base'],H[h][k+'_grow'],l,add);return [x.base,x.add]},speedTotal:([h,add])=>G.attribute(H[h].speed_base,add),
+ masteryShown:([i,v,m])=>{const n='+'+G.equipmentShown(v,m>=100?100:50,{hp:i%100===9});return [n,n]},
  vitality:a=>G.vitality(a.stored,a.elapsed,G.vitalityRate(a.add,a.faction),G.vitalityMax(a.ring)),vitalityWait:a=>G.secondsUntilMove(a.stored,G.vitalityRate(a.add,a.faction),{elapsed:a.elapsed,buff:a.buff}),
  cannotMove:a=>!G.canMove(F.vitality(a),a.buff),eventCost:a=>G.eventVitalityCost(...a),march:([a,b,s,transfer,ownTerritory])=>G.marchSeconds(a,b,s,{transfer,ownTerritory}),reinforce:([a,b,s])=>G.reinforceSeconds(a,b,s/100),
  room:([t,b,u])=>E.barracksRoom(X[t],b,u),trainTime:([q,n])=>E.trainingSeconds(q,n)};

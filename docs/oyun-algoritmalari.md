@@ -37,7 +37,7 @@ R25 toplam saygı: 81.080 / 142.600 / 208.500 (komutan kademesi 1 / 2 / 3). R1 a
 
 ## Özgün istemciyle karşılaştırma
 
-Özgün istemci işlevleri, Vault'taki betiklerden yalıtılmış bir yorumlayıcıda çalıştırıldı ve aynı girdilerle bizim kod karşılaştırıldı: **71.568 karşılaştırma, 0 fark** (22.436 + dördüncü turda 49.132). Kapsam: bina ön koşulları, inşaat sırası, güç, stok, toplama hızı, mesafe, yetenek değeri ve olasılığı, komutan, birlik, eğitim süresi, en çok asker; ayrıca bütün yayınlanmış komutanların R1–R25 sınırları, unvan etkileri, giyme kuralı, bütün ekipmanların arıtma ve etki değerleri, zindelik, yürüyüş, takviye ve kışla. Küçük örnek `client-replay.json`, sınama `client-replay.test.mjs`.
+Özgün istemci işlevleri, Vault'taki betiklerden yalıtılmış bir yorumlayıcıda çalıştırıldı ve aynı girdilerle bizim kod karşılaştırıldı: **81.193 karşılaştırma, 0 fark** (22.436 + 49.132 + beşinci turda 9.625). Kapsam: bina ön koşulları, inşaat sırası, güç, stok, toplama hızı, mesafe, yetenek değeri ve olasılığı, komutan, birlik, eğitim süresi, en çok asker; ayrıca bütün yayınlanmış komutanların R1–R25 sınırları, unvan etkileri, giyme kuralı, bütün ekipmanların arıtma ve etki değerleri, zindelik, yürüyüş, takviye ve kışla. Küçük örnek `client-replay.json`, sınama `client-replay.test.mjs`.
 
 Bulunan hata: stok hesabı istemcide tam sayıya yuvarlanıyor, bizde yuvarlanmıyordu (1.500 örneğin 39'u farklıydı). Düzeltildi: `stok + ⌊saatlik · saniye / 3600⌋`.
 
@@ -64,12 +64,19 @@ arıtma       = en çok 5 (4, 5 ve 6. nadirlik), öteki nadirliklerde yok; güç
 - Puan = seviye + R + etkinlik; 50. seviye R25'te 75. Dört unvanın dördü birden 15 olabilir, geriye 15 puan kalır; R24'te yetmez.
 - Unvan en çok 15, öteki yetenekler 7. Unvan 15'e gelince **etki kaydı değişir**: 200 unvanın hepsinde ek bonus vardır, 87'sinde savaş yeteneği de yenisiyle değişir. 28 pasif etkinin 28'i "seviye değeri × 15 + metindeki ek" kuralına uyar.
 - Üçüncü yuva (yadigâr) R1 ister. Irk koşulunu 5501 yeteneği kaldırır, komutan koşulunu kaldırmaz.
-- Ustalık oranı ekranda **yazan tam sayıya** uygulanır (15,5 → 15 → %50'de 7). Sunucunun savaşta ham değeri mi bunu mu kullandığı bilinmiyor; iki değer ayrı işlevdedir.
-- 5004 (ekipman temel niteliği +%) listede döner ama uygulanmaz: hangi adımda girdiği istemcide yazmıyor.
+- Girdi hatası (seviye 0 ya da 51, sayı olmayan değer, bilinmeyen yetenek, sınır üstü arıtma, 3'ten çok veya yinelenen birlik, yayınlanmamış komutan) `errors` listesiyle döner; işlev hata fırlatmaz.
+
+**Ustalık: ekranda yuvarlanır, savaşta bilinmiyor.** Oranı uygulayan iki istemci parçası (`EquipmentUtil.setEquipmentEffect` 1287–1413, `EquipmentListUI._refreshEquipmentEffect` 406–538) olduğu gibi çalıştırıldı: 1.625 durumda ikisi de `int(ekranda yazan tam sayı × oran)` verdi (15,5 → 15 → %50'de 7). İstemcide ustalığı okuyan başka hesap yoktur. Komutanın gerçek niteliği `strength_add` gibi alanlarla sunucudan **toplam ve 100 katı** olarak gelir; hangi ara yuvarlamayla kurulduğu istemciden görülemez.
+
+**5004: sıra istemcide yok, ama etkisi sınırlandı.** "Ekipmandan gelen temel nitelikler +%" etkisi yalnız dört unvandadır: Aragorn (iki sürüm), Frodo ile Sam, Sauron; seviye başına %2, 15'te %30. Bu numarayı okuyan istemci işlevi yoktur. Metne göre yalnız ekipmanın temel satırını büyütür. Ustalık da çarpma olduğundan sıra, ara yuvarlama yoksa sonucu değiştirmez; bütün ekipmanlarda olası yuvarlamalar arasındaki en büyük fark 2,07 nitelik puanıdır. `equipmentBaseRange` tek değer uydurmaz, `low`–`high` aralığı verir.
+
+**Oyunda ayırt etme yolu.** Ayrıntı penceresindeki "ek" değeri iki ondalıklıdır (`attributeShown`; özgün işlevle 6.000 karşılaştırma, 0 fark).
+1. Güçlendirilmemiş *Khazad-dûm Baltası* (güç 21) ustalığı %100'ün altındayken takılır. Güç eki 10,50 artarsa sunucu ham değeri, 10,00 artarsa yuvarlanmış değeri kullanır.
+2. Aynı ölçüm 5004 unvanı olan bir komutanda, unvan yükseltilmeden önce ve sonra yinelenirse 5004'ün yuvarlaması da görülür.
 
 **Önceki sürümün eksikleri.** 51 özel ekipmanın değişmez etkisi ve 200 unvanın son seviye bonusu hesaba katılmıyordu; 5500 etkisi yanlışlıkla arıtmayla çarpılıyordu. Üçü de düzeltildi.
 
-**Kombinasyon denetimi** (`tools/audit-combinations.mjs`): yaklaşık 695 bin denetim, 0 hata. Bütün seçimlerin tam çarpımı sayılamaz; her parça bütün seviyelerinde, etkileşen her çift tek tek ve 10.000 rastgele tam dizilim "bütün = parçaların toplamı" kuralıyla sınanır.
+**Kombinasyon denetimi** (`tools/audit-combinations.mjs`): yaklaşık 776 bin denetim, 0 hata. Bütün seçimlerin tam çarpımı sayılamaz; her parça bütün seviyelerinde, etkileşen her çift tek tek ve 10.000 rastgele tam dizilim "bütün = parçaların toplamı" kuralıyla sınanır.
 
 **Tetiklenme sırası.** Savaş en çok 10 tur sürer; bitmezse berabere kalır ve 5 dakika sonra yinelenir. Tur içinde komutanların sırasını hız belirler. Etkin yetenek ilk kez `cd_init + 1`. turda, sonra her `cd + 1` turda gelir. `delay_round + 1` ilk etkin turdur; `available_round = 10` bütün savaş demektir. Tetik anları: 7, 8, 9, 13, 14, 17–22.
 

@@ -24,6 +24,10 @@ export function respectProgress(hero,points,respect){
  const next=level<LIMITS.respectLevel?respectThreshold(hero,points,level+1):null;
  return {recruited:respect>=hero.respect,level,next,missing:next===null?0:next-respect,actions};
 }
+// ArmyDetailUI._initPropertyListByArmyInfo: ayrıntı penceresindeki iki sayı. serverAdd, sunucunun gönderdiği toplam ektir (seviye artışı + ekipman + yetenek, 100 katı).
+// Ek iki ondalıkla gösterilir; bir ekipmanın gerçekte ne kattığı, takılmadan önceki ve sonraki farktan okunur.
+const round2=v=>{const n=Math.round(Math.abs(v)*100+1e-7)/100;return v<0&&n?-n:n};
+export function attributeShown(base,grow,level,serverAdd=0){if(count(level)<1||level>LIMITS.heroLevel)throw Error('Komutan seviyesi');const up=grow/100*(level-1);return {base:int(num(base)/100+up),add:round2(num(serverAdd)/100-up)}}
 // HeroData.getHeroCommandBase; diğer üç nitelikte sunucunun gönderdiği ek değer ayrıca toplanır.
 export function commandAtLevel(hero,level){if(count(level)<1||level>LIMITS.heroLevel)throw Error('Komutan seviyesi');return int(hero.command_base/100+(level-1)*hero.command_grow/100)}
 // HeroData.get{Strength,Mind,Speed}ByInfo
@@ -46,7 +50,7 @@ export const skillChance=(detail,level,maxLevel)=>detail.prob_init_param+level/m
 // TroopTechData.getTroopProperty
 export const troopStats=t=>({hp:t.hp,damageMin:int(t.damage_base/100)+1,damageMax:int(t.damage_base/100)+int(t.damage_range/100),defense:int(t.defense_base/100),resistance:int(t.resistance_base/100),speed:int(t.speed_base/100),siege:int(t.siege_base/100)});
 // ArmyTroop.getBattleSoldierLimit / getCommandCost
-export const troopCapacity=(command,t)=>int(num(command)*t.command_cost/100);
+export const troopCapacity=(command,t)=>Math.max(0,int(num(command)*t.command_cost/100));
 export const commandCost=(soldiers,t)=>Math.ceil(count(soldiers)/(t.command_cost/100));
 // Troop.getRecruitTimeCost: indirimler toplanmaz, çarpılır.
 export const recruitSeconds=(t,soldiers,reductions=[])=>int(t.recruit_time*Math.max(0,reductions.reduce((a,r)=>a*(1-num(r)),1))*count(soldiers));
@@ -75,8 +79,9 @@ export const widToXY=wid=>({x:Math.floor(wid/10000),y:wid%10000});
 export function distance(a,b){const p=widToXY(a),q=widToXY(b);return Math.sqrt((p.x-q.x)**2+(p.y-q.y)**2)}
 // ringTransfer: yüzüğün aktarım hızı eki (0-1), yalnız aktarım panelinde orana eklenir (OpPanelTransfer.updateView).
 export function marchSeconds(from,to,rawSpeed,{transfer=false,ownTerritory=false,ringTransfer=0}={}){
- let speed=num(rawSpeed);if(transfer)speed*=(ownTerritory?3:2)+num(ringTransfer);speed*=LIMITS.marchRatio;
- return Math.abs(speed)<.001?0:int(distance(from,to)/(int(speed)/100)*3600);
+ let speed=num(rawSpeed);if(speed<0)throw Error('Yürüyüş hızı');if(transfer)speed*=(ownTerritory?3:2)+num(ringTransfer);speed*=LIMITS.marchRatio;
+ return int(speed)<1?0:int( // istemci 1'in altındaki hızda sıfıra bölerdi; hız yoksa süre de yoktur
+  distance(from,to)/(int(speed)/100)*3600);
 }
 // ArmyData.getReinforceMoveShowInfo: takviye 5 kat hızlıdır. Hız burada tam kareye, normal yürüyüşte yüzde bire yuvarlanır; iki kural istemcide de farklıdır.
 export function reinforceSeconds(from,to,shownSpeed){
