@@ -160,7 +160,7 @@ Kod: `city-placement.mjs`. Deneysel ölçek kalktı. Boyut = facade'ın ilk iki 
 
 Son satırın gerçek ölçümü [Ö]: Studio'nun bu dalında 145 testin hiçbiri `native-map.js`, `world-3d.js` ve `asset-core.js` dosyalarını kullanmaz. V71 ve V74 önerileri bu dosyalara dokunursa insana gider.
 
-**Sınırlar.** Denetim dosya düzeyindedir, değişen satırın sınandığını göstermez. Dakikada 10, günde 200 çağrı varsayılanı ihtiyatlı bir seçimdir, sağlayıcıların resmî sınırı değildir. Model ailesi ad benzerliğinden bulunur. Zamanlanmış bulut akışındaki değişiklikler ana dala birleşmeden çalışmaz.
+**Sınırlar.** Denetim dosya düzeyindedir, değişen satırın sınandığını göstermez. Dakikada 10, günde 90 çağrı varsayılanı ölçüme dayanır: Groq bu hesapta günde 100 istek ve dakikada 8.000 belirteç bildirdi (Actions 52000490203). Eski varsayılan 200'dü, yani sınırın üstündeydi. Model ailesi ad benzerliğinden bulunur. Zamanlanmış bulut akışındaki değişiklikler ana dala birleşmeden çalışmaz.
 
 ### Canlı görev denemesi
 
