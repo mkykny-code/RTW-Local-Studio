@@ -1,0 +1,12 @@
+name: V65 regional materials
+on:
+  push:
+    branches: [integration/v65-region-materials]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test terrain-region.test.mjs terrain-raster.test.mjs terrain-binding.test.mjs
