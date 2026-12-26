@@ -49,3 +49,16 @@ export function overviewTargetToRegion(x,z){
  const coord=v=>Math.max(12,Math.min(2132,Math.round((v+50)*2143/100+.5)));
  return {x:coord(x),y:coord(z)};
 }
+
+export function panRegion(origin,targetX,targetZ){
+ if(!Array.isArray(origin)||origin.length!==2||!origin.every(Number.isInteger)||![targetX,targetZ].every(Number.isFinite))throw Error('Bölge kamera hedefi');
+ const clamp=v=>Math.max(12,Math.min(2132,v));
+ const x=clamp(origin[0]+1+Math.round(targetX)),y=clamp(origin[1]+1+Math.round(targetZ));
+ const dx=x-origin[0]-1,dy=y-origin[1]-1;
+ return dx||dy?{x,y,dx,dy}:null;
+}
+export function shiftCameraPose(pose,dx,dy){
+ if(!pose||![pose.position,pose.target].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite))||![dx,dy].every(Number.isFinite))throw Error('Kamera konumu');
+ const shift=v=>[v[0]-dx,v[1],v[2]-dy];
+ return {position:shift(pose.position),target:shift(pose.target)};
+}
