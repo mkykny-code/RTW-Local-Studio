@@ -18,4 +18,5 @@ jobs:
           node --check world-window.mjs
           node --check regional-facade.mjs
           node --check battle-prototype.mjs
+          node --check battle-panel.mjs
           node --test battle-prototype.test.mjs city-game.test.mjs world-window.test.mjs regional-facade.test.mjs
