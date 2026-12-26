@@ -119,11 +119,19 @@ Kod: `city-placement.mjs`. Deneysel ölçek kalktı. Boyut = facade'ın ilk iki 
 | Bağlantılar, dizin dışı | `lstat` + `realpath`, bağlantılı depo reddi, yalnız içerik değişikliği | Birim testi |
 | CPU, RAM, disk | 1 çekirdek, 512 MB, 32 MB geçici alan | Geçti (RAM, disk) |
 | Sonsuz döngü, sonsuz çıktı | 90 sn, 2 MB çıktı, kapsayıcı kaldırma | Geçti |
-| Test sonucu sahteciliği | Güvenilir temeldeki her test adı + kanarya + yetenek artışı taraması | Geçti |
+| Test sonucu sahteciliği, kanaryayı tanıma | Koruma katmanı + ayırt edilemeyen sınama koşusu + temel test adları + yetenek taraması | Geçti: 14 kaçış denemesinin 14'ü yakalandı; eski denetim 13'ün 9'unu geçiriyordu |
 | Sahte CI kaydı | Yalnız `github-actions` uygulaması, beklenen iki iş ve aynı commit | Birim testi |
 | Yetkisiz GitHub değişikliği | Yalnız `rade/` dalı, tek commit, test edilen ağaç; yayın kapalı | Birim testi |
 
-Docker yoksa çalıştırma yapılmaz. **Kalan risk:** aynı süreçte çalışan kod, kanaryayı tanıyıp atlatmayı deneyebilir; çekirdek açığı da kapsam dışıdır. Bu yüzden test kanıtı tek başına yeterli sayılmaz, taslak PR ve insan incelemesi şarttır. İmaj `node:22-slim` etiketiyle çekilir; özeti kanıta yazılır ama sabitlenmedi.
+Docker yoksa çalıştırma yapılmaz.
+
+**Koruma katmanı** (`lib/sandbox-harness/guard.mjs`): önerilen modül hiçbir yoldan `node:*` modülü, süreç, çıktı akışı veya test dosyası alamaz; yerleşik nesneler dondurulur. **Sınama koşusu** (`challenge`, `lib/autonomous-bridge.js`): gerçek testlerle aynı yol ve argümanlarda, rastgele adlı 17 başarısız ve 4 başarılı denetim eklenir; sonuç birebir tutmalıdır. İkisi birlikte gerekir: tek denetimi susturup geri alan kod sınamayı geçer, onu yalnız koruma katmanı durdurur.
+
+**Kalan risk:** kod test ortamında olduğunu (`document` yokluğu gibi) anlayıp yalnız tarayıcıda farklı davranabilir; Node veya çekirdek açığı da kapsam dışıdır. Bu yüzden taslak PR ve insan incelemesi şarttır.
+
+**İmaj** `lib/sandbox-image.js` içinde `node:22-slim@sha256:c88745c2…4b31e` olarak sabittir. Aynı özet Docker Hub ve Amazon ECR Public'ten çekildi; üretim kaydı `nodejs/docker-node@b2c4882` gösterir. Yalın etiket reddedilir.
+
+**Herkese açık depolar.** `node scripts/audit-exposure.mjs <depo>` tüm geçmişi tarar. 26 Aralık 2026: yalnız RTW `integration/aider-pilot` dalında iki dosya, toplam yaklaşık 1 KB ham bytecode (`integration/team/source-evidence.json`, `v65-consensus-evidence.json`). Silinmedi; karar kullanıcınındır.
 
 ### Uzun satırlar
 
@@ -146,7 +154,8 @@ node tools/audit-config-variants.mjs ../vault   # _11 ve _9001 tabloları
 node tools/audit-game-rules.mjs ../vault        # saygı, yetenek, ekipman, bina kuralları
 node tools/list-unresolved-cities.mjs ../vault  # aday dokuların SHA-256 denetimi
 cd ../rade && node --test
-docker pull node:22-slim && RADE_SANDBOX_IMAGE=node:22-slim node --test test/sandbox-attacks.test.js
+image=$(node --input-type=module -e "import {SANDBOX_IMAGE} from './lib/sandbox-image.js';console.log(SANDBOX_IMAGE)")
+docker pull "$image" && RADE_SANDBOX_IMAGE="$image" node --test test/sandbox-attacks.test.js
 ```
 
 Vault araçları için Node 22 yeterlidir. Araçlar yalnız okur.
