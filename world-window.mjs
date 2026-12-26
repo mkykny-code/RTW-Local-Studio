@@ -62,3 +62,9 @@ export function shiftCameraPose(pose,dx,dy){
  const shift=v=>[v[0]-dx,v[1],v[2]-dy];
  return {position:shift(pose.position),target:shift(pose.target)};
 }
+
+export function groundTextureTransform(x0,y0,size=23,rate=8/23){
+ if(![x0,y0,size,rate].every(Number.isFinite)||size<=0||rate<=0)throw Error('Arazi UV dönüşümü');
+ const fract=v=>v-Math.floor(v);
+ return {repeat:[size*rate,size*rate],offset:[fract((x0-.5)*rate),fract(-(y0+size-.5)*rate)]};
+}
