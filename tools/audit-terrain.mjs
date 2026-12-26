@@ -21,7 +21,7 @@ const family={1:1,2:1,3:3,4:2,5:2},shapes={};let anchors=0,wrong=0,noTexture=0;
 for(let i=0;i<n*n;i++){const rid=raw[2*i];if([127,11,12].includes(rid)||!family[land[i]])continue;anchors++;
  const key=(offsets.get(i)||[]).sort((a,b)=>a-b).join(),size=key===''?1:key==='1,16,17'?2:0,base=2000000+family[land[i]]*10000+rid*100,g=variantIndex.get(base);
  if(!g){noTexture++;continue}if(!placeStructure({x:0,y:0,base,size},variantIndex)){wrong++;continue}const k=size+'→'+g.n;shapes[k]=(shapes[k]||0)+1}
-check('taban ve doku ızgarası',!wrong&&!bad&&anchors>0,{anchors,redirects,badRedirects:bad,wrong,noTexture,'taban→ızgara':shapes});
+check('taban ve doku ızgarası',!wrong&&!bad&&!noTexture&&anchors>0,{anchors,redirects,badRedirects:bad,wrong,noTexture,'taban→ızgara':shapes});
 
 // 2. Formül, orijinal yapılandırmadaki her parçanın kaymasıyla aynı olmalı (16 birim = 1 kare).
 const code=json('catalog/terrain-binding-bytecode.json').records.flatMap(r=>r.codes||[]).find(c=>/landscape_resland_config/.test(c.filename));
@@ -47,7 +47,7 @@ const X=axis['x-major'],Y=axis['y-major'];check('dağ/nehir/yol rasterleri x-maj
 let images=0,normal=0,seam=0,seams=0,shuffled=0;
 for(const g of variantIndex.values()){const im=new Map();for(const [v,r] of g.pieces){const f=readFileSync(join(root,r.path));if(sha(f)!==r.sha256)throw Error('PNG SHA '+r.id);const p=decodePng(f);im.set(v,p);images++;let m=[0,0,0],c=0;for(let y=0;y<256;y+=8)for(let x=256;x<512;x+=8){for(let k=0;k<3;k++)m[k]+=p.data[(y*512+x)*4+k];c++}normal+=m[2]/c>150&&m[2]>m[0]*1.2&&m[2]>m[1]*1.2}
  const diff=(a,b,down)=>{let s=0;for(let k=0;k<256;k+=2)for(let c=0;c<3;c++)s+=Math.abs(a.data[(down?255*512+k:k*512+255)*4+c]-b.data[(down?k:k*512)*4+c]);return s/384};
- for(let r=0;r<g.n&&g.n>1;r++)for(let c=0;c<g.n;c++){const a=im.get(1+c+g.n*r);if(c+1<g.n){seam+=diff(a,im.get(2+c+g.n*r));shuffled+=diff(a,im.get(1+r+g.n*c));seams++}if(r+1<g.n){seam+=diff(a,im.get(1+c+g.n*(r+1)),true);shuffled+=diff(a,im.get(1+r+g.n*c),true);seams++}}}
+ for(let r=0;r<g.n&&g.n>1;r++)for(let c=0;c<g.n;c++){const a=im.get(1+c+g.n*r);if(c+1<g.n){seam+=diff(a,im.get(2+c+g.n*r));shuffled+=diff(a,im.get(1+r+g.n*(c+1)));seams++}if(r+1<g.n){seam+=diff(a,im.get(1+c+g.n*(r+1)),true);shuffled+=diff(a,im.get(1+(r+1)+g.n*c),true);seams++}}}
 check('doku yarıları ve dikişler',images===496&&normal===images&&seam*2<shuffled,{images,rightHalfIsNormalMap:normal,seamDifference:+(seam/seams).toFixed(2),wrongOrderDifference:+(shuffled/seams).toFixed(2)});
 
 if(process.argv.includes('--json'))console.log(JSON.stringify(checks,null,2));else for(const c of checks)console.log((c.ok?'GEÇTİ ':'KALDI ')+c.name+'\n   '+JSON.stringify(c.detail));
