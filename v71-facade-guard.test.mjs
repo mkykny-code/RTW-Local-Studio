@@ -43,3 +43,38 @@ test('two primitives may legitimately share a texture',async()=>{
  const result=await loadRegionalFacade(request,[9,9]);
  assert.deepEqual(result.slots.map(s=>s.primitive),[0,1]);
 });
+
+test('real catalog: each placement resolves to its unique model and all material slots validate',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const index=JSON.parse(await readFile(new URL('./fixtures/v71-regional-catalog.json',import.meta.url),'utf8'));
+ assert.equal(index.models.length,34);
+ assert.equal(index.placements.length,86);
+ const keys=new Set();
+ let slots=0;
+ for(const model of index.models){
+  const key=model.facade+':'+model.meshHash;
+  assert.ok(!keys.has(key));keys.add(key);
+  assert.match(model.meshHash,/^[a-f0-9]{8}$/);
+  assert.match(model.uv.sha256,/^[a-f0-9]{64}$/);
+  assert.ok(['catalog/uv-preview/','catalog/uv-extra-preview/'].some(prefix=>model.uv.path===prefix+model.meshHash+'.glb'));
+  assert.ok(Array.isArray(model.slots)&&model.slots.length<=8);
+  const seen=new Set();
+  for(const s of model.slots){
+   assert.ok(Number.isInteger(s.primitive)&&s.primitive>=0&&s.primitive<=7&&!seen.has(s.primitive));seen.add(s.primitive);
+   assert.ok(s.singleTextureCandidate||(Number.isFinite(s.boundsError)&&s.boundsError>=0&&s.boundsError<=0.0001));
+   assert.equal(s.texture.facade,model.facade);
+   assert.equal(s.texture.hash,s.textureHash);
+   assert.match(s.texture.hash,/^[a-f0-9]{8}$/);
+   assert.match(s.texture.sha256,/^[a-f0-9]{64}$/);
+   assert.equal(s.texture.path,'catalog/rgba-preview/'+s.texture.hash+'.png');
+   assert.ok([s.texture.width,s.texture.height].every(v=>Number.isInteger(v)&&v>0&&v<=2048));
+   slots++;
+  }
+ }
+ assert.equal(slots,45);
+ for(const placement of index.placements){
+  const found=selectRegionalFacade({models:index.models,placements:[placement]},[placement.x-1,placement.y-1]);
+  assert.equal(found.model.facade,placement.facade);
+  assert.equal(found.model.meshHash,placement.meshHash);
+ }
+});
