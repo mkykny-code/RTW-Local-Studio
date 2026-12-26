@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {decodePng} from './png.mjs';
-import {loadMountDoom,buildGeometry,joinAlpha,SIZE} from '../mount-doom.mjs';
+import {loadMountDoom,buildGeometry,terrainHeights,joinAlpha,SIZE} from '../mount-doom.mjs';
 const root=process.argv[2];if(!root)throw Error('RTW-Asset-Vault yolu gerekli');
 const json=p=>JSON.parse(readFileSync(join(root,p),'utf8'));
 const read=async r=>{const b=readFileSync(join(root,r.path));if(createHash('sha256').update(b).digest('hex')!==r.sha256)throw Error('SHA '+r.path);return b};
@@ -22,4 +22,5 @@ const strong=score.filter(s=>s[0]<-.8&&s[1]<-.8).length,passed=edge===0&&strong=
 const mini=[],full=[];for(const r of catalog.records){if(r.kind==='alpha_mini')mini[r.tile]=decodePng(await read(r));if(r.kind==='alpha')full[r.tile]=decodePng(await read(r))}
 const real=joinAlpha(full,mini),fake=joinAlpha([],mini);let e=0,c=0;for(let i=0;i<81;i++)if(full[i])for(let y=0;y<64;y++)for(let x=0;x<64;x++){const k=(Math.floor(i/9)*64+y)*576+i%9*64+x;e+=Math.abs(real[k]-fake[k]);c++}
 console.log('Küçük alfa ikamesinin ortalama hatası (80 gerçek parçada):',(e/c).toFixed(1)+'/255');
-const g=buildGeometry(d.heights);console.log('Geometri',g.position.length/3,'nokta',g.index.length/3,'üçgen |',passed?'GEÇTİ':'BAŞARISIZ');if(!passed)process.exitCode=1;
+const surface=terrainHeights(d.heights,d.weights);let moved=0,most=0;surface.forEach((v,i)=>{const raw=d.heights[i]/255*630;if(Math.abs(raw-v)>.5)moved++;most=Math.max(most,raw-v)});console.log('Ağırlık uygulanınca değişen nokta',moved+'/'+surface.length,'| en çok',most.toFixed(1),'birim');
+const g=buildGeometry(surface);console.log('Geometri',g.position.length/3,'nokta',g.index.length/3,'üçgen |',passed?'GEÇTİ':'BAŞARISIZ');if(!passed)process.exitCode=1;
