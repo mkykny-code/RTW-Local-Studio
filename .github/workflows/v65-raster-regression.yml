@@ -1,0 +1,13 @@
+name: V65 raster regression
+on:
+  push:
+    branches: [integration/v65-terrain-guard]
+    paths: ['terrain-raster.mjs', 'terrain-raster.test.mjs', '.github/workflows/v65-raster-regression.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node --test terrain-raster.test.mjs terrain-binding.test.mjs
