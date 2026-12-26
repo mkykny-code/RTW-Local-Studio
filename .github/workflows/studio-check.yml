@@ -1,0 +1,16 @@
+name: Studio checks
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check map modules
+        run: |
+          node --input-type=module --check < native-map.js
+          node --input-type=module --check < world-3d.js
