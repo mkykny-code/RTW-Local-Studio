@@ -1,0 +1,1860 @@
+{
+  "sourceBlob": "efe43c7f06753ef0e241135408e0d0d9572153c2",
+  "placements": [
+    {
+      "wid": 2930988,
+      "x": 293,
+      "y": 988,
+      "name": "Nan Lhûn Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 3110727,
+      "x": 311,
+      "y": 727,
+      "name": "Forlindon Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 3601179,
+      "x": 360,
+      "y": 1179,
+      "name": "Forochel Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 4090837,
+      "x": 409,
+      "y": 837,
+      "name": "The Grey Havens",
+      "facade": 44052,
+      "meshHash": "56595280"
+    },
+    {
+      "wid": 4531161,
+      "x": 453,
+      "y": 1161,
+      "name": "Emyn Uial Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 4901003,
+      "x": 490,
+      "y": 1003,
+      "name": "Annúminas",
+      "facade": 55051,
+      "meshHash": "6eed73fc"
+    },
+    {
+      "wid": 5440745,
+      "x": 544,
+      "y": 745,
+      "name": "Ered Luin Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 5521078,
+      "x": 552,
+      "y": 1078,
+      "name": "Fornost",
+      "facade": 55048,
+      "meshHash": "62c785a6"
+    },
+    {
+      "wid": 5630943,
+      "x": 563,
+      "y": 943,
+      "name": "Hobbiton",
+      "facade": 34054,
+      "meshHash": "5f039478"
+    },
+    {
+      "wid": 6100999,
+      "x": 610,
+      "y": 999,
+      "name": "Bree",
+      "facade": 33053,
+      "meshHash": "c7ba8878"
+    },
+    {
+      "wid": 6341274,
+      "x": 634,
+      "y": 1274,
+      "name": "North Downs Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 6461049,
+      "x": 646,
+      "y": 1049,
+      "name": "Weathertop",
+      "facade": 11047,
+      "meshHash": "a0353c2a"
+    },
+    {
+      "wid": 6610675,
+      "x": 661,
+      "y": 675,
+      "name": "Eryn Vorn Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 6661438,
+      "x": 666,
+      "y": 1438,
+      "name": "Carn Dûm",
+      "facade": 55002,
+      "meshHash": "16d9a320"
+    },
+    {
+      "wid": 7091177,
+      "x": 709,
+      "y": 1177,
+      "name": "Rhudaur Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 7091325,
+      "x": 709,
+      "y": 1325,
+      "name": "Ettenmoors Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 7220831,
+      "x": 722,
+      "y": 831,
+      "name": "Minhiriath Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 7481011,
+      "x": 748,
+      "y": 1011,
+      "name": "Cardolan Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 7491560,
+      "x": 749,
+      "y": 1560,
+      "name": "Forodwaith Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 7751196,
+      "x": 775,
+      "y": 1196,
+      "name": "Stone Trolls",
+      "facade": 11050,
+      "meshHash": "79faf45d"
+    },
+    {
+      "wid": 8011250,
+      "x": 801,
+      "y": 1250,
+      "name": "Trollshaws Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 8500744,
+      "x": 850,
+      "y": 744,
+      "name": "Enedwaith Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 8511186,
+      "x": 851,
+      "y": 1186,
+      "name": "Eregion Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 8561596,
+      "x": 856,
+      "y": 1596,
+      "name": "Gundabad Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 8621323,
+      "x": 862,
+      "y": 1323,
+      "name": "Rivendell",
+      "facade": 35008,
+      "meshHash": "0d4a502e"
+    },
+    {
+      "wid": 8930963,
+      "x": 893,
+      "y": 963,
+      "name": "Dunfearan",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 9301190,
+      "x": 930,
+      "y": 1190,
+      "name": "Moria",
+      "facade": 55009,
+      "meshHash": "8b56d3f6"
+    },
+    {
+      "wid": 9611239,
+      "x": 961,
+      "y": 1239,
+      "name": "Durin's Tower",
+      "facade": 22034,
+      "meshHash": "a8f71157"
+    },
+    {
+      "wid": 9871470,
+      "x": 987,
+      "y": 1470,
+      "name": "Upper Anduin Vale Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 10020805,
+      "x": 1002,
+      "y": 805,
+      "name": "Taur Iaur Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 10041704,
+      "x": 1004,
+      "y": 1704,
+      "name": "Eastern Ered Mithrin Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 10121809,
+      "x": 1012,
+      "y": 1809,
+      "name": "Withered Heath Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 10141530,
+      "x": 1014,
+      "y": 1530,
+      "name": "Taur Ennorath Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 10220986,
+      "x": 1022,
+      "y": 986,
+      "name": "Orthanc",
+      "facade": 55010,
+      "meshHash": "2b1e3333"
+    },
+    {
+      "wid": 10580643,
+      "x": 1058,
+      "y": 643,
+      "name": "Nan Lefnui Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 10630350,
+      "x": 1063,
+      "y": 350,
+      "name": "Andrast Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 10631227,
+      "x": 1063,
+      "y": 1227,
+      "name": "Caras Galadhon",
+      "facade": 55006,
+      "meshHash": "f4a9891f"
+    },
+    {
+      "wid": 10750932,
+      "x": 1075,
+      "y": 932,
+      "name": "Helm's Deep",
+      "facade": 34011,
+      "meshHash": "66211d0c"
+    },
+    {
+      "wid": 10791338,
+      "x": 1079,
+      "y": 1338,
+      "name": "Southern Anduin Vale Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 10831643,
+      "x": 1083,
+      "y": 1643,
+      "name": "Elvenking's Halls",
+      "facade": 55007,
+      "meshHash": "27eae6d9"
+    },
+    {
+      "wid": 10911689,
+      "x": 1091,
+      "y": 1689,
+      "name": "Erebor",
+      "facade": 55005,
+      "meshHash": "9bf15270"
+    },
+    {
+      "wid": 11141691,
+      "x": 1114,
+      "y": 1691,
+      "name": "Dale",
+      "facade": 44018,
+      "meshHash": "8bf57d2b"
+    },
+    {
+      "wid": 11360963,
+      "x": 1136,
+      "y": 963,
+      "name": "Edoras",
+      "facade": 54012,
+      "meshHash": "5e4442ea"
+    },
+    {
+      "wid": 11381664,
+      "x": 1138,
+      "y": 1664,
+      "name": "Lake-town",
+      "facade": 43019,
+      "meshHash": "7b2594d9"
+    },
+    {
+      "wid": 11511331,
+      "x": 1151,
+      "y": 1331,
+      "name": "Dol Guldur",
+      "facade": 55004,
+      "meshHash": "35156c01"
+    },
+    {
+      "wid": 11540939,
+      "x": 1154,
+      "y": 939,
+      "name": "Dunharrow",
+      "facade": 43024,
+      "meshHash": "01f82b47"
+    },
+    {
+      "wid": 11611496,
+      "x": 1161,
+      "y": 1496,
+      "name": "Central Mirkwood Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 11651163,
+      "x": 1165,
+      "y": 1163,
+      "name": "The Wold Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 11671263,
+      "x": 1167,
+      "y": 1263,
+      "name": "The Undeeps Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 11761918,
+      "x": 1176,
+      "y": 1918,
+      "name": "Northern Wastes Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 11880912,
+      "x": 1188,
+      "y": 912,
+      "name": "Stone of Erech",
+      "facade": 11025,
+      "meshHash": "339c3dd7"
+    },
+    {
+      "wid": 11961826,
+      "x": 1196,
+      "y": 1826,
+      "name": "Iron Hills Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 12270777,
+      "x": 1227,
+      "y": 777,
+      "name": "Langstrand Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 12541146,
+      "x": 1254,
+      "y": 1146,
+      "name": "Eastemnet Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 12541498,
+      "x": 1254,
+      "y": 1498,
+      "name": "East Bight Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 12940836,
+      "x": 1294,
+      "y": 836,
+      "name": "Edhellond",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 13090782,
+      "x": 1309,
+      "y": 782,
+      "name": "Dol Amroth",
+      "facade": 55049,
+      "meshHash": "7121b87b"
+    },
+    {
+      "wid": 13131470,
+      "x": 1313,
+      "y": 1470,
+      "name": "Withered Gardens Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 13161273,
+      "x": 1316,
+      "y": 1273,
+      "name": "Emyn Muil Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 13211161,
+      "x": 1321,
+      "y": 1161,
+      "name": "Argonath",
+      "facade": 53020,
+      "meshHash": "cf7ed856"
+    },
+    {
+      "wid": 13321810,
+      "x": 1332,
+      "y": 1810,
+      "name": "Carnen Vale Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 13341373,
+      "x": 1334,
+      "y": 1373,
+      "name": "Brown Lands Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 13351605,
+      "x": 1335,
+      "y": 1605,
+      "name": "Celduin Vale Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 13351945,
+      "x": 1335,
+      "y": 1945,
+      "name": "Eastern Hills Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 13530946,
+      "x": 1353,
+      "y": 946,
+      "name": "Dor-en-Ernil Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 14241738,
+      "x": 1424,
+      "y": 1738,
+      "name": "Greater Rhûn Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 14311231,
+      "x": 1431,
+      "y": 1231,
+      "name": "Black Gate",
+      "facade": 23023,
+      "meshHash": "42e02ba4"
+    },
+    {
+      "wid": 14351525,
+      "x": 1435,
+      "y": 1525,
+      "name": "Dorwinion Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 14631088,
+      "x": 1463,
+      "y": 1088,
+      "name": "Minas Tirith",
+      "facade": 55003,
+      "meshHash": "0f917e8f"
+    },
+    {
+      "wid": 14671342,
+      "x": 1467,
+      "y": 1342,
+      "name": "Dagorlad Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 14731115,
+      "x": 1473,
+      "y": 1115,
+      "name": "Osgiliath",
+      "facade": 55015,
+      "meshHash": "cf547e24"
+    },
+    {
+      "wid": 15011155,
+      "x": 1501,
+      "y": 1155,
+      "name": "Minas Morgul",
+      "facade": 55022,
+      "meshHash": "8738630a"
+    },
+    {
+      "wid": 15091177,
+      "x": 1509,
+      "y": 1177,
+      "name": "Tower of Cirith Ungol",
+      "facade": 22033,
+      "meshHash": "a715704d"
+    },
+    {
+      "wid": 15160976,
+      "x": 1516,
+      "y": 976,
+      "name": "Pelargir",
+      "facade": 55017,
+      "meshHash": "693643a9"
+    },
+    {
+      "wid": 15211451,
+      "x": 1521,
+      "y": 1451,
+      "name": "Ashen Plains Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 15271723,
+      "x": 1527,
+      "y": 1723,
+      "name": "Kineland",
+      "facade": 55016,
+      "meshHash": "d6a85333"
+    },
+    {
+      "wid": 15351224,
+      "x": 1535,
+      "y": 1224,
+      "name": "Mount Doom",
+      "facade": 99021,
+      "meshHash": "78a61c60"
+    },
+    {
+      "wid": 15481251,
+      "x": 1548,
+      "y": 1251,
+      "name": "Barad-dûr",
+      "facade": 55013,
+      "meshHash": "4f0bac79"
+    },
+    {
+      "wid": 15680859,
+      "x": 1568,
+      "y": 859,
+      "name": "Harondor Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 15760999,
+      "x": 1576,
+      "y": 999,
+      "name": "Southern Ithilien Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 16231563,
+      "x": 1623,
+      "y": 1563,
+      "name": "Hills of Rhûn Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 17231250,
+      "x": 1723,
+      "y": 1250,
+      "name": "Sea of Núrnen Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 17671159,
+      "x": 1767,
+      "y": 1159,
+      "name": "Ephel Dúath Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 17931452,
+      "x": 1793,
+      "y": 1452,
+      "name": "Núrn Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 19151167,
+      "x": 1915,
+      "y": 1167,
+      "name": "Southern Khand Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    },
+    {
+      "wid": 20001352,
+      "x": 2000,
+      "y": 1352,
+      "name": "Northern Khand Keep",
+      "facade": 55001,
+      "meshHash": "13bea585"
+    }
+  ],
+  "models": [
+    {
+      "facade": 55001,
+      "meshHash": "13bea585",
+      "uv": {
+        "path": "catalog/uv-preview/13bea585.glb",
+        "sha256": "8f34e0efa7170fe322c57c4f45ad14208c503dc0ec347c1f9f9bf202f385352a"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "052b2fc7",
+          "boundsError": null,
+          "shadow": false,
+          "texture": {
+            "facade": 55001,
+            "hash": "052b2fc7",
+            "sourceSha256": "f0307e44cc4677c13f6051e66e065a6f24abb2acbc21c326aa19d27069d35367",
+            "path": "catalog/rgba-preview/052b2fc7.png",
+            "sha256": "dce1d7c184b6dd21b45d72f39b26e768b8b9a37bee1d9762d8f5084c7a6956f4",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          },
+          "singleTextureCandidate": true
+        }
+      ]
+    },
+    {
+      "facade": 44052,
+      "meshHash": "56595280",
+      "uv": {
+        "path": "catalog/uv-preview/56595280.glb",
+        "sha256": "255c33390f17aee3258da4520c61ef2700318b52f6f91ee098fdc9eed10fc70f"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "a96014be",
+          "gimNames": [
+            "Object17427"
+          ],
+          "boundsError": 2.299571572280215e-8,
+          "shadow": false,
+          "texture": {
+            "facade": 44052,
+            "hash": "a96014be",
+            "sourceSha256": "cbba1d8d3256c5b72a78170dd351ca890474a0ca6e4c9a8f17ad3c5f0caf04b9",
+            "path": "catalog/rgba-preview/a96014be.png",
+            "sha256": "3d9955a0181f7c23cf58d86b2c68c3079b690b0d828443022d0c44beb794dd30",
+            "width": 512,
+            "height": 512,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 1,
+          "textureHash": "dd1d4ad6",
+          "gimNames": [
+            "shadow"
+          ],
+          "boundsError": 1.0823454529108694e-7,
+          "shadow": true,
+          "texture": {
+            "facade": 44052,
+            "hash": "dd1d4ad6",
+            "sourceSha256": "c58e8634309d05a1d01d8ac3e92476bf169fa4b5077b687c8401f2d1d2b04f6e",
+            "path": "catalog/rgba-preview/dd1d4ad6.png",
+            "sha256": "bb3d606e685cbc8c70af23c90ded6e8e665c8b97e76e63276eba973452789f79",
+            "width": 1024,
+            "height": 1024,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 2,
+          "textureHash": "42656351",
+          "gimNames": [
+            "huigang"
+          ],
+          "boundsError": 1.09755796205597e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 44052,
+            "hash": "42656351",
+            "sourceSha256": "264102aac772f8eef31a8e3902c21ad619f8cc5df067e7a27c48aa57e3e53a6d",
+            "path": "catalog/rgba-preview/42656351.png",
+            "sha256": "7662ebd18f3a1c80ca628202add6baa08da6f56651062127125ba4cd47e83cde",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          }
+        }
+      ]
+    },
+    {
+      "facade": 55051,
+      "meshHash": "6eed73fc",
+      "uv": {
+        "path": "catalog/uv-preview/6eed73fc.glb",
+        "sha256": "ff704559a90cf2d831054e7e8ecde8fa5cb721351e0f11ecb1058efa86eacf67"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "d2f1560d",
+          "gimNames": [
+            "annuminasi"
+          ],
+          "boundsError": 1.255969644085894e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 55051,
+            "hash": "d2f1560d",
+            "sourceSha256": "9dc443426482ce0bc006e3e00d305c1bcf7c8f51c938d4e3b57481f02a92c0d7",
+            "path": "catalog/rgba-preview/d2f1560d.png",
+            "sha256": "67180c4d1be146bc13590751f62b50d567406f24f1ec7c41eda8dd705b1518c7",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 1,
+          "textureHash": "ddb65672",
+          "gimNames": [
+            "Plane001"
+          ],
+          "boundsError": 4.1231563234837414e-8,
+          "shadow": true,
+          "texture": {
+            "facade": 55051,
+            "hash": "ddb65672",
+            "sourceSha256": "b43711c22b2c226229891aee585c791597f3f1a486168d248710bbb07d2971ba",
+            "path": "catalog/rgba-preview/ddb65672.png",
+            "sha256": "dcbe616bfe8bf3a36824a4ff73d43d180df15b77b3fb9f0ac66a8c2c751aeb89",
+            "width": 512,
+            "height": 512,
+            "format": "RGBA PNG"
+          }
+        }
+      ]
+    },
+    {
+      "facade": 55048,
+      "meshHash": "62c785a6",
+      "uv": {
+        "path": "catalog/uv-preview/62c785a6.glb",
+        "sha256": "b27aaf877e73d437ffab86a0685d49aefacbdc22eebef039138a2e99f0898b2e"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "5e72e7c7",
+          "boundsError": null,
+          "shadow": false,
+          "texture": {
+            "facade": 55048,
+            "hash": "5e72e7c7",
+            "sourceSha256": "6a8ddaac25873eb74294f05caae69e488c66c948b09a28f9aacb480a5f054e0c",
+            "path": "catalog/rgba-preview/5e72e7c7.png",
+            "sha256": "eba6b1a14fac03636d424d0a1fad0d0e9529c48ecef734d9030242a0d54e3345",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          },
+          "singleTextureCandidate": true
+        }
+      ]
+    },
+    {
+      "facade": 34054,
+      "meshHash": "5f039478",
+      "uv": {
+        "path": "catalog/uv-preview/5f039478.glb",
+        "sha256": "821eb2edb5af4eb76d5192c13322ab83c00e5db2e213fb24715f1cb95656d5c4"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "808fd24b",
+          "gimNames": [
+            "jianzhu"
+          ],
+          "boundsError": 1.0070352660264818e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 34054,
+            "hash": "808fd24b",
+            "sourceSha256": "c9927b7636973055f0c8ae3c62e9c6434e51a3cb127d64a4d4b739a3b2325259",
+            "path": "catalog/rgba-preview/808fd24b.png",
+            "sha256": "3e4ba392431e121de782e274183cbeca90203a4e0a33241303590b83f902a8e7",
+            "width": 1024,
+            "height": 1024,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 1,
+          "textureHash": "2b4ddf5c",
+          "gimNames": [
+            "Plane002"
+          ],
+          "boundsError": 8.76041469292431e-9,
+          "shadow": true,
+          "texture": {
+            "facade": 34054,
+            "hash": "2b4ddf5c",
+            "sourceSha256": "d735dec97d79deaf4ee83d5dd20225e70ddb1ac9db50bcb0c09714d78600f119",
+            "path": "catalog/rgba-preview/2b4ddf5c.png",
+            "sha256": "48afbfc1c19de11a67353e2882b207aee48b2cf15aeed515c1eb30e29c30be51",
+            "width": 512,
+            "height": 512,
+            "format": "RGBA PNG"
+          }
+        }
+      ]
+    },
+    {
+      "facade": 33053,
+      "meshHash": "c7ba8878",
+      "uv": {
+        "path": "catalog/uv-extra-preview/c7ba8878.glb",
+        "sha256": "be07cb2be54d3ad8b2b434f7f3e4b7519658a770290d1e6de020f74eb0504a10"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "eeb15fe7",
+          "gimNames": [
+            "yanshi"
+          ],
+          "boundsError": 1.9597577891572438e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 33053,
+            "hash": "eeb15fe7",
+            "sourceSha256": "847b239c916fcb06a022158cb5a11d3ce44c43b0c64723cc34ea0b193625367f",
+            "path": "catalog/rgba-preview/eeb15fe7.png",
+            "sha256": "35db37dc9fc3887dc2381044025828abd0d7f483c9bc0fd5ddec1b04ed390c19",
+            "width": 512,
+            "height": 512,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 1,
+          "textureHash": "a1bc28c2",
+          "gimNames": [
+            "jianzhu02"
+          ],
+          "boundsError": 2.1551668040610252e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 33053,
+            "hash": "a1bc28c2",
+            "sourceSha256": "2dc683666ab0e3db2d82aa2f4de87115c9a202db8ccb7d0dcd672962987a6f4d",
+            "path": "catalog/rgba-preview/a1bc28c2.png",
+            "sha256": "47d6192b0357da012ee3c1c37cc9df800744da7209789c7dd366e2e03a2e40aa",
+            "width": 1024,
+            "height": 1024,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 2,
+          "textureHash": "a0cc88f9",
+          "gimNames": [
+            "Plane010"
+          ],
+          "boundsError": 1.3423232046524256e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 33053,
+            "hash": "a0cc88f9",
+            "sourceSha256": "5d6e0883a3be96d8bf970b45c391f158f6f8226e9e670eeaea5f837cb729e83c",
+            "path": "catalog/rgba-preview/a0cc88f9.png",
+            "sha256": "aee3e568b0558adafe32f80ae89be1e919cae430b30db0381f9c069ee02f1b94",
+            "width": 1024,
+            "height": 1024,
+            "format": "RGBA PNG"
+          }
+        }
+      ]
+    },
+    {
+      "facade": 11047,
+      "meshHash": "a0353c2a",
+      "uv": {
+        "path": "catalog/uv-extra-preview/a0353c2a.glb",
+        "sha256": "0322f92e59af5b1c5c912e6bfcaca4f6f0adb309ce6ba0a7817c28897cb84ee9"
+      },
+      "slots": []
+    },
+    {
+      "facade": 55002,
+      "meshHash": "16d9a320",
+      "uv": {
+        "path": "catalog/uv-preview/16d9a320.glb",
+        "sha256": "4c27456ea34b7be3913becf6aab7d8408a814c1fbb4e6735a95aa8d3f3a24f1c"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "cfccb7a9",
+          "boundsError": null,
+          "shadow": false,
+          "texture": {
+            "facade": 55002,
+            "hash": "cfccb7a9",
+            "sourceSha256": "8e80fd049ff0b347922835adf48532b181b2eb9262ef931d6b8d17c2e3919efa",
+            "path": "catalog/rgba-preview/cfccb7a9.png",
+            "sha256": "d36010f112b2b6c43ef50d244c2edc0e39a286ce4079a21cf5620fb39aded031",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          },
+          "singleTextureCandidate": true
+        }
+      ]
+    },
+    {
+      "facade": 11050,
+      "meshHash": "79faf45d",
+      "uv": {
+        "path": "catalog/uv-preview/79faf45d.glb",
+        "sha256": "afb62974f0cf850c23dee47d5dff8d1b2a10fde9a0e94db9480794276605a15a"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "71fdb16a",
+          "gimNames": [
+            "shirenmo"
+          ],
+          "boundsError": 4.968659598228274e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 11050,
+            "hash": "71fdb16a",
+            "sourceSha256": "b75328a48b00959db18de21e8da1976f4d7d4980e13858bf5e544d7a805b2530",
+            "path": "catalog/rgba-preview/71fdb16a.png",
+            "sha256": "cad93fcca7b33ba1380b0f9830277f25ecf7280ff8929a2db39ca42e459b1d0e",
+            "width": 512,
+            "height": 512,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 1,
+          "textureHash": "1b8692d7",
+          "gimNames": [
+            "shan"
+          ],
+          "boundsError": 4.044836490570275e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 11050,
+            "hash": "1b8692d7",
+            "sourceSha256": "269cf122c69a4bb9bb6666c15772b981959e4818c382aa5f69033bc31e9ca618",
+            "path": "catalog/rgba-preview/1b8692d7.png",
+            "sha256": "58ac32e54e4fa9d0c975303bccfc51777f80d1f809eb429e2c8a6a3d387cfc62",
+            "width": 512,
+            "height": 512,
+            "format": "RGBA PNG"
+          }
+        }
+      ]
+    },
+    {
+      "facade": 35008,
+      "meshHash": "0d4a502e",
+      "uv": {
+        "path": "catalog/uv-extra-preview/0d4a502e.glb",
+        "sha256": "15985c5117be4d633de95a4fa38c37f2fc2a0248ebb931f89d2ae5bde27a2d0b"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "147688e2",
+          "gimNames": [
+            "yougu_zhiwu"
+          ],
+          "boundsError": 1.4601558685325857e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 35008,
+            "hash": "147688e2",
+            "sourceSha256": "9d7b8dd095989d8e4aa3286d195cb970f67942eeed07cbbed014ae89d4184fe3",
+            "path": "catalog/rgba-preview/147688e2.png",
+            "sha256": "e786338309d60bcabb463c4bd75c714ca4e20b41806102f097fa24f3223d212d",
+            "width": 512,
+            "height": 512,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 1,
+          "textureHash": "31114c93",
+          "gimNames": [
+            "yougu_shanti"
+          ],
+          "boundsError": 1.7644386101219358e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 35008,
+            "hash": "31114c93",
+            "sourceSha256": "58a9e3bb9810a3e80bb3843650f9a2706b20a1207478c765201ba9143dc6c098",
+            "path": "catalog/rgba-preview/31114c93.png",
+            "sha256": "3b36803b71d8ef3513bc10a3055c74978f4a39b62147a8e4ced2563f21fb6e19",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 2,
+          "textureHash": "afc69fc5",
+          "gimNames": [
+            "yougu_jianzhu_bake"
+          ],
+          "boundsError": 1.755765248701735e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 35008,
+            "hash": "afc69fc5",
+            "sourceSha256": "1d66837c31d96e36025a6392f40fa8a7d416cc6903139317da417aedca25795c",
+            "path": "catalog/rgba-preview/afc69fc5.png",
+            "sha256": "a1e360dfe5fed3ab55efae1f7baf059581529726061a3ed3355430a634db328e",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          }
+        }
+      ]
+    },
+    {
+      "facade": 55009,
+      "meshHash": "8b56d3f6",
+      "uv": {
+        "path": "catalog/uv-preview/8b56d3f6.glb",
+        "sha256": "e12f254ba45f478455f6d307fcf0e9e9b4d1d80740be0c2e89b77b77386bf5da"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "bfc0c25c",
+          "boundsError": null,
+          "shadow": false,
+          "texture": {
+            "facade": 55009,
+            "hash": "bfc0c25c",
+            "sourceSha256": "6f888a88c3c4334388901bde10ab72fe60b465faa6ed556a19a149c0aa28a2ec",
+            "path": "catalog/rgba-preview/bfc0c25c.png",
+            "sha256": "3732a873965b56f5ffec9288f5a548fa204acee4fd5ca1c8f9a92f3315ba3603",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          },
+          "singleTextureCandidate": true
+        }
+      ]
+    },
+    {
+      "facade": 22034,
+      "meshHash": "a8f71157",
+      "uv": {
+        "path": "catalog/uv-preview/a8f71157.glb",
+        "sha256": "e5d2b5ea39254e4615486cccd536f84ad2dbf7223e02b6ec49c78b2b63345777"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "690a647a",
+          "boundsError": null,
+          "shadow": false,
+          "texture": {
+            "facade": 22034,
+            "hash": "690a647a",
+            "sourceSha256": "649df6285e3b6589815fb4a325ac51512eee204435c0552b65407401f1c5fdf1",
+            "path": "catalog/rgba-preview/690a647a.png",
+            "sha256": "0eedbb5f33bd0792a82b069f506d9fa8f936a0386ca328d2d19e107eedb3edfe",
+            "width": 512,
+            "height": 512,
+            "format": "RGBA PNG"
+          },
+          "singleTextureCandidate": true
+        }
+      ]
+    },
+    {
+      "facade": 55010,
+      "meshHash": "2b1e3333",
+      "uv": {
+        "path": "catalog/uv-preview/2b1e3333.glb",
+        "sha256": "95e15a37e131ba03b4bc0a001c1d173957723181cdc0141334f1dfa225eb6c17"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "95261e63",
+          "gimNames": [
+            "npcaixingge_shan"
+          ],
+          "boundsError": 7.560392168664978e-8,
+          "shadow": false,
+          "texture": {
+            "facade": 55010,
+            "hash": "95261e63",
+            "sourceSha256": "75eaba978e4768d947225d14174b73a3ca9e4db0816950833e403f56f37b5634",
+            "path": "catalog/rgba-preview/95261e63.png",
+            "sha256": "3720c751872153ab92419ee372d203ec05c88618ec1ff645ca6dcb314204a140",
+            "width": 1024,
+            "height": 1024,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 1,
+          "textureHash": "33be5b25",
+          "gimNames": [
+            "npcaixingge"
+          ],
+          "boundsError": 1.1335318265437944e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 55010,
+            "hash": "33be5b25",
+            "sourceSha256": "62acde09d8d9a8873ff46f2825880f65eb89abe828522033e8e8ce68866dd487",
+            "path": "catalog/rgba-preview/33be5b25.png",
+            "sha256": "144bb788a598560787ff5b828af60fad1ba4da5ef53ff2babf6d969f6adee448",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          }
+        }
+      ]
+    },
+    {
+      "facade": 55006,
+      "meshHash": "f4a9891f",
+      "uv": {
+        "path": "catalog/uv-preview/f4a9891f.glb",
+        "sha256": "49a41ce1ed8d42a19d3ad960c09125d302b2de24fe793cf8050d439b28a580ff"
+      },
+      "slots": []
+    },
+    {
+      "facade": 34011,
+      "meshHash": "66211d0c",
+      "uv": {
+        "path": "catalog/uv-preview/66211d0c.glb",
+        "sha256": "b682a5564e49fc832665893ef634450e93a237c948c94509dc771966a4f20577"
+      },
+      "slots": []
+    },
+    {
+      "facade": 55007,
+      "meshHash": "27eae6d9",
+      "uv": {
+        "path": "catalog/uv-extra-preview/27eae6d9.glb",
+        "sha256": "331cdb6d6c850d17be47ea01f45ca97fb9352d0e0992b214473995f2bba772f6"
+      },
+      "slots": []
+    },
+    {
+      "facade": 55005,
+      "meshHash": "9bf15270",
+      "uv": {
+        "path": "catalog/uv-preview/9bf15270.glb",
+        "sha256": "ef6ab9a3375be39099ea07a019d533f8043861a23c3179b32c115efeed2b69f0"
+      },
+      "slots": []
+    },
+    {
+      "facade": 44018,
+      "meshHash": "8bf57d2b",
+      "uv": {
+        "path": "catalog/uv-preview/8bf57d2b.glb",
+        "sha256": "0a84bf36e0828a67beb9c5113d3055339629ac7e4eb5393a0c40cd6b07cbd51b"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "c23461e3",
+          "gimNames": [
+            "zhuc"
+          ],
+          "boundsError": 0.000015388554648877566,
+          "shadow": false,
+          "texture": {
+            "facade": 44018,
+            "hash": "c23461e3",
+            "sourceSha256": "7b60136879ed634c81c114eff39673773b8f5ea97b216ba195195d0e5050cff2",
+            "path": "catalog/rgba-preview/c23461e3.png",
+            "sha256": "77ef09cabd3c70e7a82cafe015225a81b0830640b8232e11bea1bc34600fd01d",
+            "width": 1024,
+            "height": 1024,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 1,
+          "textureHash": "a9db6437",
+          "gimNames": [
+            "shan"
+          ],
+          "boundsError": 0.000010718542365371547,
+          "shadow": false,
+          "texture": {
+            "facade": 44018,
+            "hash": "a9db6437",
+            "sourceSha256": "8641554a2f72e05a684875770624ed797d501645d6ada9f5c7b71ef5c4478715",
+            "path": "catalog/rgba-preview/a9db6437.png",
+            "sha256": "ba3e7a7b9b856a9b9c6aa021eb30a9d3edba302d9c18c92ee7ea46eb7ac76498",
+            "width": 1024,
+            "height": 1024,
+            "format": "RGBA PNG"
+          }
+        }
+      ]
+    },
+    {
+      "facade": 54012,
+      "meshHash": "5e4442ea",
+      "uv": {
+        "path": "catalog/uv-preview/5e4442ea.glb",
+        "sha256": "ae6866c74fce86f1ff7545144b1d2e42acd557d8971ce25dd53fb864a0ac91b4"
+      },
+      "slots": []
+    },
+    {
+      "facade": 43019,
+      "meshHash": "7b2594d9",
+      "uv": {
+        "path": "catalog/uv-preview/7b2594d9.glb",
+        "sha256": "e8b4790c6cbc498238134a16d28047170669b4435e611221eba1d34ee2038825"
+      },
+      "slots": []
+    },
+    {
+      "facade": 55004,
+      "meshHash": "35156c01",
+      "uv": {
+        "path": "catalog/uv-preview/35156c01.glb",
+        "sha256": "7ab160a03615bbb3e40239ed5d14bcd8be86ee27d10505a0db126d2640b13f3b"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "8280e550",
+          "gimNames": [
+            "polySurface940"
+          ],
+          "boundsError": 1.0332457790613526e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 55004,
+            "hash": "8280e550",
+            "sourceSha256": "bec96722954084d2afd96f3feaa73916dabe24a0d96dcadf029c19f58b6267e7",
+            "path": "catalog/rgba-preview/8280e550.png",
+            "sha256": "cdb25139c2cb13a560d45445dda002964075fb7bdc32be85f08bd3329bb22104",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 1,
+          "textureHash": "a9f14367",
+          "gimNames": [
+            "shan"
+          ],
+          "boundsError": 9.519247656244298e-8,
+          "shadow": false,
+          "texture": {
+            "facade": 55004,
+            "hash": "a9f14367",
+            "sourceSha256": "a2ba1624c7befebe5da93f30f198b343a884606b7c30294ec9d5e0c711fd5ebb",
+            "path": "catalog/rgba-preview/a9f14367.png",
+            "sha256": "66bf38cc609a21fa5457dbba9786789dfcac50e1b41217ea81b89dbb2672a486",
+            "width": 1024,
+            "height": 1024,
+            "format": "RGBA PNG"
+          }
+        }
+      ]
+    },
+    {
+      "facade": 43024,
+      "meshHash": "01f82b47",
+      "uv": {
+        "path": "catalog/uv-preview/01f82b47.glb",
+        "sha256": "055cbd928b5cfd6f5a62d4f71e74df093bc99f32779e010c7635662493a58de0"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "65463532",
+          "gimNames": [
+            "objjianzhubake"
+          ],
+          "boundsError": 0.000011815014876310275,
+          "shadow": false,
+          "texture": {
+            "facade": 43024,
+            "hash": "65463532",
+            "sourceSha256": "bc41b90820942d1d020047307d030acf6d3e7d99ac7f4a2c2f56cf777340cdef",
+            "path": "catalog/rgba-preview/65463532.png",
+            "sha256": "ca502b774a0d000e332d8e3b7fa69dfc725d565d5c89cb7a1bb15ee3ef195f7f",
+            "width": 1024,
+            "height": 1024,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 1,
+          "textureHash": "19354159",
+          "gimNames": [
+            "objshan"
+          ],
+          "boundsError": 0.000011939703218214154,
+          "shadow": false,
+          "texture": {
+            "facade": 43024,
+            "hash": "19354159",
+            "sourceSha256": "bc00f38075baed06fdb55b24d8b6c360a0281f4d2157bdbcd29d2bedae8d80e5",
+            "path": "catalog/rgba-preview/19354159.png",
+            "sha256": "38f157369b01c87a434a91a92a70389bccdf0be4d23b56a3d809c21d70240d48",
+            "width": 1024,
+            "height": 1024,
+            "format": "RGBA PNG"
+          }
+        }
+      ]
+    },
+    {
+      "facade": 11025,
+      "meshHash": "339c3dd7",
+      "uv": {
+        "path": "catalog/uv-preview/339c3dd7.glb",
+        "sha256": "0c716cc8ee65c41ccd9d2ea82db056ef24396818832f5c8fdff330dcbca57b54"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "7f243736",
+          "boundsError": null,
+          "shadow": false,
+          "texture": {
+            "facade": 11025,
+            "hash": "7f243736",
+            "sourceSha256": "b8fbdac41bc014b4d4ead7f169b8eba8278e5cc9c7b43a81c144c5664e19b812",
+            "path": "catalog/rgba-preview/7f243736.png",
+            "sha256": "662d8c84ae684b9b111974318b08480d20c05bdf9c6dbfa6255ec4b27de1024f",
+            "width": 512,
+            "height": 512,
+            "format": "RGBA PNG"
+          },
+          "singleTextureCandidate": true
+        }
+      ]
+    },
+    {
+      "facade": 55049,
+      "meshHash": "7121b87b",
+      "uv": {
+        "path": "catalog/uv-preview/7121b87b.glb",
+        "sha256": "e074d28c8d5c81236b4b45def19a2b2bd98b90714fbe47fa354617593463a64a"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "8c623dd9",
+          "gimNames": [
+            "DolAmroth"
+          ],
+          "boundsError": 1.1906796909197463e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 55049,
+            "hash": "8c623dd9",
+            "sourceSha256": "407e155017c15d811b5ec82293bc05d86daa221eec99c14ca4fe3998dbeb781f",
+            "path": "catalog/rgba-preview/8c623dd9.png",
+            "sha256": "c1f630acc84bd97be51abeaf9d108afd361f243c71efb5504ec9f680c70977fe",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 1,
+          "textureHash": "55908f9c",
+          "gimNames": [],
+          "boundsError": 7.956907740931516e-8,
+          "shadow": false,
+          "texture": {
+            "facade": 55049,
+            "hash": "55908f9c",
+            "sourceSha256": "b1a68dcc4c66a445f14f1731a43a8d14aa9b5fbf4eae34f5a4fd59ad9ba4864e",
+            "path": "catalog/rgba-preview/55908f9c.png",
+            "sha256": "429feef6291eb1fb1e4d2f7b8f424a0aa5c7a89637a4701ece78f77640c5a16d",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 2,
+          "textureHash": "70de8ff2",
+          "gimNames": [
+            "Plane001"
+          ],
+          "boundsError": 1.239272819375664e-8,
+          "shadow": true,
+          "texture": {
+            "facade": 55049,
+            "hash": "70de8ff2",
+            "sourceSha256": "81c2eb43e42898728f9b0d36399a4f5f72981cc59499fc1602b8048cd562c1c9",
+            "path": "catalog/rgba-preview/70de8ff2.png",
+            "sha256": "612bad217e17bd86ad66f2f0a4386740f1bccb549837ba3f8c0fa4775b90ba92",
+            "width": 1024,
+            "height": 1024,
+            "format": "RGBA PNG"
+          }
+        }
+      ]
+    },
+    {
+      "facade": 53020,
+      "meshHash": "cf7ed856",
+      "uv": {
+        "path": "catalog/uv-preview/cf7ed856.glb",
+        "sha256": "8d4346acf07ad1af8cdfef9edc2dc7b2361b301fa8b5f3c62f33a82572276a84"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "1bf7a67f",
+          "boundsError": null,
+          "shadow": false,
+          "texture": {
+            "facade": 53020,
+            "hash": "1bf7a67f",
+            "sourceSha256": "dffd3cf0c5834d4a2b34ac2e2b2b41ecbf69cc5e056156c90dd5346174793a8d",
+            "path": "catalog/rgba-preview/1bf7a67f.png",
+            "sha256": "68f854fdb01ee589eb2104198fa9170fdc4b1dc68023cf3f141d0721e6fcd251",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          },
+          "singleTextureCandidate": true
+        }
+      ]
+    },
+    {
+      "facade": 23023,
+      "meshHash": "42e02ba4",
+      "uv": {
+        "path": "catalog/uv-preview/42e02ba4.glb",
+        "sha256": "e0fde95c67f139f8b2eb4464982f9c6c11f7f971db446977b8632816403835fa"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "08f84f59",
+          "gimNames": [
+            "heimen1x3"
+          ],
+          "boundsError": 2.5997995996250195e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 23023,
+            "hash": "08f84f59",
+            "sourceSha256": "eda6f0b75d794dbf83b356a1119b16cd6ffc36165a697959ffb230667346f7c5",
+            "path": "catalog/rgba-preview/08f84f59.png",
+            "sha256": "370b010b5b5cc671135fdbbefe43f9cc114e265193940df4b69dc22fd3f39e34",
+            "width": 1024,
+            "height": 1024,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 1,
+          "textureHash": "48a135b1",
+          "gimNames": [
+            "shanti"
+          ],
+          "boundsError": 1.756940598196396e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 23023,
+            "hash": "48a135b1",
+            "sourceSha256": "68ed7eb79ad1ac6090f756b0342ef867a8ca32ed8096f3863c43fb3079b12a32",
+            "path": "catalog/rgba-preview/48a135b1.png",
+            "sha256": "221d367710dcfd926a4a2075e047590d74ef65e7d3e09422111df90c433cacb9",
+            "width": 1024,
+            "height": 1024,
+            "format": "RGBA PNG"
+          }
+        }
+      ]
+    },
+    {
+      "facade": 55003,
+      "meshHash": "0f917e8f",
+      "uv": {
+        "path": "catalog/uv-extra-preview/0f917e8f.glb",
+        "sha256": "94fc6e0e4fd78e35b1a0508974e1f14c712dce4c138f97c62e731fa4ff818270"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "24e4088a",
+          "gimNames": [
+            "shan"
+          ],
+          "boundsError": 7.611919672340462e-8,
+          "shadow": false,
+          "texture": {
+            "facade": 55003,
+            "hash": "24e4088a",
+            "sourceSha256": "9b416f7b1f43b955bb705cb0921139589382ff26acb6e1a0af24f5d087b9fae1",
+            "path": "catalog/rgba-preview/24e4088a.png",
+            "sha256": "3f88fb365f29c94bf102e47183ec73234bc63b8eac042dda59bc55b1b0c2123b",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 1,
+          "textureHash": "d5663313",
+          "gimNames": [
+            "build_1"
+          ],
+          "boundsError": 6.612315049824096e-8,
+          "shadow": false,
+          "texture": {
+            "facade": 55003,
+            "hash": "d5663313",
+            "sourceSha256": "8a7dd8fecd88f7bdbd0710108c6b1d5b5617263cbab053321d11791730ad5673",
+            "path": "catalog/rgba-preview/d5663313.png",
+            "sha256": "5ec45c8e108c1ea6e28c51e02ccb9d291a0bab216511d9b3849fd0daa2d16dd7",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 2,
+          "textureHash": "586b5830",
+          "gimNames": [
+            "build_2"
+          ],
+          "boundsError": 5.455999458050366e-8,
+          "shadow": false,
+          "texture": {
+            "facade": 55003,
+            "hash": "586b5830",
+            "sourceSha256": "bc1563ad90738376024c845c87e0d3bed74762abec9172fed5fd5ac03b9ab4e1",
+            "path": "catalog/rgba-preview/586b5830.png",
+            "sha256": "d512d3c5ee5096c1bfa2d7f2d6990509ea28ba78765fc1c4405c49629bbf8658",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          }
+        }
+      ]
+    },
+    {
+      "facade": 55015,
+      "meshHash": "cf547e24",
+      "uv": {
+        "path": "catalog/uv-preview/cf547e24.glb",
+        "sha256": "975a13bad485c587ddf16017df07fbfad92f57784a4725c4b39bc72e70505d11"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "2eb842ee",
+          "gimNames": [],
+          "boundsError": 1.0015947628091385e-7,
+          "shadow": false,
+          "evidence": "single flat shadow plane vs nonplanar main geometry; texture suffix yinying",
+          "texture": {
+            "facade": 55015,
+            "hash": "2eb842ee",
+            "sourceSha256": "dc3b91e02fb03a6f5c6084d28e0390cce31705b2a3cc11de95a3adedc6a0d718",
+            "path": "catalog/rgba-preview/2eb842ee.png",
+            "sha256": "d31481fddbce79df96c717f5eb4bf9db5a09fd9ba8f7cc5764ed3c19a1ba0f27",
+            "width": 1024,
+            "height": 1024,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 1,
+          "textureHash": "ae970991",
+          "gimNames": [],
+          "boundsError": 1.4427295948786733e-7,
+          "shadow": true,
+          "evidence": "single flat shadow plane vs nonplanar main geometry; texture suffix yinying",
+          "texture": {
+            "facade": 55015,
+            "hash": "ae970991",
+            "sourceSha256": "8d8c884985777fd64a65325a59fd0a36c45f1542f02d7a29c97d2d550549d1d1",
+            "path": "catalog/rgba-preview/ae970991.png",
+            "sha256": "2afc8914c77d366dc6f029ae33257195ea0f81aca01c164c0561e129bc7a86e9",
+            "width": 128,
+            "height": 128,
+            "format": "RGBA PNG"
+          }
+        }
+      ]
+    },
+    {
+      "facade": 55022,
+      "meshHash": "8738630a",
+      "uv": {
+        "path": "catalog/uv-preview/8738630a.glb",
+        "sha256": "2f9ec3b2b97a453fd14f6f6653fd6701cc258573197ee5eb178218d7cb6a10dd"
+      },
+      "slots": []
+    },
+    {
+      "facade": 22033,
+      "meshHash": "a715704d",
+      "uv": {
+        "path": "catalog/uv-preview/a715704d.glb",
+        "sha256": "fa45b87208daa0e80da1efc87e76b72137b7ba9ea42fb67e38fb5e71733e1951"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "39c71e94",
+          "gimNames": [
+            "qilisiwugou_jianzhu"
+          ],
+          "boundsError": 1.0556634546049523e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 22033,
+            "hash": "39c71e94",
+            "sourceSha256": "371219dffe1cb3d9596f20a449dbe853188dd6aae6a5abc0a5a3709e292a0a61",
+            "path": "catalog/rgba-preview/39c71e94.png",
+            "sha256": "b15b029def38463d19b5c47fe7cfcc4f3f89c4477c0b2f12f584c54575997581",
+            "width": 1024,
+            "height": 1024,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 1,
+          "textureHash": "cc844bee",
+          "gimNames": [
+            "qilisiwugou_shan"
+          ],
+          "boundsError": 1.8241548508632178e-7,
+          "shadow": false,
+          "texture": {
+            "facade": 22033,
+            "hash": "cc844bee",
+            "sourceSha256": "de0b5033b4829edc3f595b93287d1d2483eb34ffeae31b96e6039017f67e9941",
+            "path": "catalog/rgba-preview/cc844bee.png",
+            "sha256": "aa1400f03edcbc9987964b3d5cee8db69203df5d2b3b670ed4f8602994439432",
+            "width": 1024,
+            "height": 1024,
+            "format": "RGBA PNG"
+          }
+        }
+      ]
+    },
+    {
+      "facade": 55017,
+      "meshHash": "693643a9",
+      "uv": {
+        "path": "catalog/uv-preview/693643a9.glb",
+        "sha256": "67c4d41887073cbc6c400a28058f13144c2792422cf11c6df078a62cc1a794ee"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "ce010fbd",
+          "gimNames": [
+            "objjianzhu"
+          ],
+          "boundsError": 9.957373926081467e-8,
+          "shadow": false,
+          "texture": {
+            "facade": 55017,
+            "hash": "ce010fbd",
+            "sourceSha256": "b6474e60a484b60725dd69593b669ed7f46efd5c1870771ec500f52cd6e12807",
+            "path": "catalog/rgba-preview/ce010fbd.png",
+            "sha256": "19d4cacef0928d7c89edace3f82a299619ed2726af217a2c607ed6181b3d6c2f",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          }
+        },
+        {
+          "primitive": 1,
+          "textureHash": "952e14b5",
+          "gimNames": [
+            "objPlane001"
+          ],
+          "boundsError": 8.504502979489438e-8,
+          "shadow": true,
+          "texture": {
+            "facade": 55017,
+            "hash": "952e14b5",
+            "sourceSha256": "b6f9cb0c8920e24b6fc3f02c4a30192fd43bcb6a5542c8960dbc1f6cd665f66d",
+            "path": "catalog/rgba-preview/952e14b5.png",
+            "sha256": "acc94182f979770aa6dce0848bb5cfbb9810d52fffb030f1261b7f849407cb15",
+            "width": 256,
+            "height": 256,
+            "format": "RGBA PNG"
+          }
+        }
+      ]
+    },
+    {
+      "facade": 55016,
+      "meshHash": "d6a85333",
+      "uv": {
+        "path": "catalog/uv-preview/d6a85333.glb",
+        "sha256": "659b39ae0a1e8a3507ff9f86ce7f2fd40ab7ebe7ab6f379da3fc64801de4d931"
+      },
+      "slots": [
+        {
+          "primitive": 0,
+          "textureHash": "015ab744",
+          "boundsError": null,
+          "shadow": false,
+          "texture": {
+            "facade": 55016,
+            "hash": "015ab744",
+            "sourceSha256": "9bd4fef60daa8aa75a3fd84880ae737e3203646005beac028fa0aa76cc5fdfe2",
+            "path": "catalog/rgba-preview/015ab744.png",
+            "sha256": "c92c551edfec044297440fe2a298c7c3145f5c8f1f3877b3efe197368899b3b8",
+            "width": 2048,
+            "height": 2048,
+            "format": "RGBA PNG"
+          },
+          "singleTextureCandidate": true
+        }
+      ]
+    },
+    {
+      "facade": 99021,
+      "meshHash": "78a61c60",
+      "uv": {
+        "path": "catalog/uv-extra-preview/78a61c60.glb",
+        "sha256": "a7f79cfb4be18dffd29f47bf04b07f89872a2cf5a7c86f6e642a64f8cc5e0aca"
+      },
+      "slots": []
+    },
+    {
+      "facade": 55013,
+      "meshHash": "4f0bac79",
+      "uv": {
+        "path": "catalog/uv-extra-preview/4f0bac79.glb",
+        "sha256": "1df9aa9fc125d3e2e76409b5589c5df0e9efae5e7dbb8a212f385731d8e237f9"
+      },
+      "slots": []
+    }
+  ]
+}
