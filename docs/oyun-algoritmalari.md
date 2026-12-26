@@ -37,7 +37,7 @@ R25 toplam saygı: 81.080 / 142.600 / 208.500 (komutan kademesi 1 / 2 / 3). R1 a
 
 ## Özgün istemciyle karşılaştırma
 
-Özgün istemci işlevleri, Vault'taki betiklerden yalıtılmış bir yorumlayıcıda çalıştırıldı ve aynı girdilerle bizim kod karşılaştırıldı: **22.436 karşılaştırma, 0 fark**. Kapsam: bina ön koşulları, inşaat sırası, güç, stok, toplama hızı, mesafe, yetenek değeri ve olasılığı, komutan, birlik, eğitim süresi, en çok asker. Küçük örnek `client-replay.json`, sınama `client-replay.test.mjs`.
+Özgün istemci işlevleri, Vault'taki betiklerden yalıtılmış bir yorumlayıcıda çalıştırıldı ve aynı girdilerle bizim kod karşılaştırıldı: **71.568 karşılaştırma, 0 fark** (22.436 + dördüncü turda 49.132). Kapsam: bina ön koşulları, inşaat sırası, güç, stok, toplama hızı, mesafe, yetenek değeri ve olasılığı, komutan, birlik, eğitim süresi, en çok asker; ayrıca bütün yayınlanmış komutanların R1–R25 sınırları, unvan etkileri, giyme kuralı, bütün ekipmanların arıtma ve etki değerleri, zindelik, yürüyüş, takviye ve kışla. Küçük örnek `client-replay.json`, sınama `client-replay.test.mjs`.
 
 Bulunan hata: stok hesabı istemcide tam sayıya yuvarlanıyor, bizde yuvarlanmıyordu (1.500 örneğin 39'u farklıydı). Düzeltildi: `stok + ⌊saatlik · saniye / 3600⌋`.
 
@@ -52,7 +52,24 @@ etki kimliği = 3xxx komutan, 4xxx birlik; son iki basamak nitelik: 1 hasar 2 me
                5 savunma 6 direnç 7 hız 8 kuşatma 9 can 10 komuta; değerler ×100
 kapsam       = 1xx sınıf, 2xx yakın/menzilli, 3xx ırk, 4xx özel, 200001+ tek birlik
 alt özellik  = değer · (arıtma + 1); savaş etkisi olan ekipman, arıtma + 1 seviyesinde bir yetenektir
+               yalnız 3000–3399, 4000–4999 ve 5000–5499 etkileri çarpılır; 5500 (iş gücü) ve 5501 çarpılmaz
+arıtma       = en çok 5 (4, 5 ve 6. nadirlik), öteki nadirliklerde yok; güçlendirme en çok 3 ya da 5
+özel etki    = komutana özel ekipmanın değişmez etkisi, alt özellik gibi arıtmayla büyür
 ```
+
+### Komutan zinciri
+
+`commanderLoadout`: saygı → R seviyesi → puan ve yuvalar → yetenekler + ekipman → birlik katkıları. Kural dışı seçim hata döndürür, düzeltilmez.
+
+- Puan = seviye + R + etkinlik; 50. seviye R25'te 75. Dört unvanın dördü birden 15 olabilir, geriye 15 puan kalır; R24'te yetmez.
+- Unvan en çok 15, öteki yetenekler 7. Unvan 15'e gelince **etki kaydı değişir**: 200 unvanın hepsinde ek bonus vardır, 87'sinde savaş yeteneği de yenisiyle değişir. 28 pasif etkinin 28'i "seviye değeri × 15 + metindeki ek" kuralına uyar.
+- Üçüncü yuva (yadigâr) R1 ister. Irk koşulunu 5501 yeteneği kaldırır, komutan koşulunu kaldırmaz.
+- Ustalık oranı ekranda **yazan tam sayıya** uygulanır (15,5 → 15 → %50'de 7). Sunucunun savaşta ham değeri mi bunu mu kullandığı bilinmiyor; iki değer ayrı işlevdedir.
+- 5004 (ekipman temel niteliği +%) listede döner ama uygulanmaz: hangi adımda girdiği istemcide yazmıyor.
+
+**Önceki sürümün eksikleri.** 51 özel ekipmanın değişmez etkisi ve 200 unvanın son seviye bonusu hesaba katılmıyordu; 5500 etkisi yanlışlıkla arıtmayla çarpılıyordu. Üçü de düzeltildi.
+
+**Kombinasyon denetimi** (`tools/audit-combinations.mjs`): yaklaşık 695 bin denetim, 0 hata. Bütün seçimlerin tam çarpımı sayılamaz; her parça bütün seviyelerinde, etkileşen her çift tek tek ve 10.000 rastgele tam dizilim "bütün = parçaların toplamı" kuralıyla sınanır.
 
 **Tetiklenme sırası.** Savaş en çok 10 tur sürer; bitmezse berabere kalır ve 5 dakika sonra yinelenir. Tur içinde komutanların sırasını hız belirler. Etkin yetenek ilk kez `cd_init + 1`. turda, sonra her `cd + 1` turda gelir. `delay_round + 1` ilk etkin turdur; `available_round = 10` bütün savaş demektir. Tetik anları: 7, 8, 9, 13, 14, 17–22.
 
@@ -77,6 +94,8 @@ Bu akış olay numaraları ve metinlerinden okundu; gerçek raporla sınanmadı.
 - 44 yüzde değiştirici: verilen/alınan hasar ve iyileşme; kapsam etki, yetenek türü, saldırı türü, karakter, özel birlik, ırk, **birlik türü** (önceki sürüm yanlışlıkla "ekipman" diyordu), üst kademe, rakip veya arazi.
 - Nitelik olayları (37, 38, 41, 42) değişimden **sonraki** değeri, 39–44 hasar aralığının öncesini ve sonrasını verir. Formül ölçümünde kullanılacak girdiler bunlardır.
 - Her hasar satırı, o anda bilinen nitelikleri ve değiştiricileri taşır. Bir yeteneğin hangi etkisinin söndüğü raporda belirsizse `certain: false` olur.
+- **Bozuk veri.** Eksik alan, sayı olmayan değer, geçersiz konum, geri giden tur ve eksi hasar olayı uygulanmaz; `issues` listesine yazılır. Tanınmayan olay ham hâliyle `unknown` listesinde kalır. İkisinden sonraki hasar satırları `trusted: false` taşır. Kesik veya sorunlu rapor `usable: false` olur ve formül ölçümüne girmez. 4.000 rastgele bozulmuş raporda çökme yok.
+- Aynı yetenek iki kez yazılmışsa istemcideki gibi ilki geçerlidir; eski okuyucu sonuncuyu alıyordu.
 - Komutanlar 0 ve 7 konumundadır. Eski okuyucu 0'ı reddediyordu; düzeltildi.
 
 Raporun yazmadığı: değiştiricilerin toplanarak mı çarpılarak mı birleştiği.
@@ -97,6 +116,15 @@ komut puanı = en çok sınır;  saatlik hızla dolar (1000 birim = 1 puan)
 - Teknoloji ağacı kullanılmıyor: 196 teknolojinin 187'si 32 numaralı binayı ister, o bina hiçbir yapılandırmada yok.
 
 Sunucuda kalan: gerçek kaynak düşümü ve eş zamanlılık. İstemci yalnız gösterir ve ister.
+
+### Bağımlılık zinciri
+
+`tools/audit-dependencies.mjs`, üç yapılandırmada açık 20 fraksiyonun hepsinde sınar: bina → depo → kaynak → kışla → eğitim → komuta → toplama ve yürüyüş.
+
+- Bina ağacı, bedel depoya sığmadan başlamama koşuluyla da tamamlanıyor. En pahalı adım 980.000, son depo 2.000.000.
+- Kışla = 20 + kışla etkisi (komuta); ordudaki, eğitimdeki, yaralı ve tedavideki askerler yer kaplar. Hesap 0 çıksa bile eğitim en az 1 saniyedir.
+- Zindelik üst sınırı 120 + yüzük puanı; artış 0,0055 · (1 + fraksiyon). Hareket bedeli 20 · (100 + etkinlik)/100. Dolu komutan 6 kez yürür, tek yürüyüş 3.636 saniyede döner.
+- Takviye 5 kat hızlıdır; hızı tam kareye yuvarlanır, normal yürüyüşte yüzde bire. İstemcide iki ayrı kural vardır. Aktarımda yüzük eki orana eklenir.
 
 ## `_11` ve `_9001`
 

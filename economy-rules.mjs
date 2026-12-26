@@ -1,7 +1,7 @@
 // Bina, teknoloji, üretim ve tüketim kuralları. Veri içermez; satırlar Vault tablolarından gelir. game-rules.mjs dosyasını tamamlar.
 // Kaynak işlev her kuralın üstünde. Sunucunun gerçekte uyguladığı sonuç ölçülmedi; bunlar istemcinin gösterdiği ve denetlediği değerlerdir.
 const int=Math.trunc,num=v=>{if(typeof v!=='number'||!Number.isFinite(v))throw Error('Sayı gerekli');return v};
-export const ECONOMY=Object.freeze({buildQueues:2,techQueues:1,recruitQueues:1,paidQueueSeconds:2592000,cancelRefund:.8,gatherSeconds:1800,gatherMinSeconds:60,gatherMinLandLevel:2,manoeuvreUnitSeconds:10,marchOrders:1000,ringPowerSeconds:86400});
+export const ECONOMY=Object.freeze({buildQueues:2,techQueues:1,recruitQueues:1,paidQueueSeconds:2592000,cancelRefund:.8,gatherSeconds:1800,gatherMinSeconds:60,gatherMinLandLevel:2,manoeuvreUnitSeconds:10,marchOrders:1000,barracksBase:2000,ringPowerSeconds:86400});
 export const RES=Object.freeze({lumber:1,stone:2,iron:3,food:4,power:5});
 const level=(owned,id)=>owned[id]||0,pairs=(row,from)=>{const o=[];for(let i=from;i+1<row.length;i+=2)o.push([row[i],row[i+1]]);return o};
 // BuildData.checkPreLimit: her koşul. checkFactionLimit: yalnız kendi fraksiyon satırları, satırdaki her çift.
@@ -45,6 +45,12 @@ export function planTotals(steps,levels){const total={};let seconds=0;for(const 
 // *_CANCEL_RES_RETURN_RATIO: bina, araştırma, asker eğitimi ve tedavi iptalinde %80 döner. Yuvarlama sunucudadır.
 export const cancelRefund=cost=>cost.map(([t,n])=>[t,n*ECONOMY.cancelRefund]);
 
+// TroopData.getTotalCommand / getLeftTroopCommand / Troop.getMaxSoldiersCount: kışla kapasitesinden kalan yer; kapasite aşılmışsa istemcideki gibi eksi döner, maxRecruit bunu 0 sayar. baseCommand REDIF_COMMAND_BASE.
+export const barracksRoom=(t,barracks,used=0)=>int((ECONOMY.barracksBase/100+num(barracks)/100-num(used))*t.command_cost/100+1e-7);
+// TroopData.getUsedCommand: ordudaki, kışladaki, eğitimdeki, yaralı ve tedavideki askerlerin hepsi yer kaplar.
+export const usedCommand=rows=>rows.reduce((n,{troop,soldiers})=>n+soldiers*100/troop.command_cost,0);
+// Troop.getConscriptionTimeCost: hesap 0 çıkarsa bile 1 saniye sürer.
+export const trainingSeconds=(seconds,soldiers)=>soldiers>0?Math.max(1,seconds):0;
 // NewTroopListView.getConscriptOneRes + Troop.getMaxRecruitSoldiers
 const KEYS=['food','iron','lumber','gold'];
 export const recruitCost=(t,soldiers,factionReduction=0)=>Object.fromEntries(KEYS.map(k=>[k,t['recruit_'+k+'_cost']*(1-num(factionReduction))*soldiers]));
@@ -73,6 +79,8 @@ export function ringPower({stored,perHour,updatedAt,collectedAt,now}){const unti
 // LandUtil.getResOutPut: arazi karesinin saatlik üretimi; güç 1/10 gösterilir.
 export const landOutput=row=>row.res_output.map(([t,n])=>[t,t===RES.power?Math.floor(n/10):n]);
 // BuildEffectId + tb_cfg_effect. Seviye satırındaki değer o seviyenin toplamıdır, önceki seviyelerle toplanmaz.
-export const BUILD_EFFECT=Object.freeze({1421:'lumber',1431:'iron',1441:'stone',1451:'food',1471:'ringPower',1106:'storage',1102:'taxGold',1311:'recruitCommand',1312:'recruitQueue',1313:'hireQueue',1411:'barracks'});
+export const BUILD_EFFECT=Object.freeze({1421:'lumber',1431:'iron',1441:'stone',1451:'food',1471:'ringPower',1106:'storage',1102:'taxGold',1311:'recruitCommand',1312:'recruitQueue',1313:'hireQueue',1411:'barracks',1101:'durability',1104:'garrison',1107:'tradeRate',1108:'treatTimeLess',1109:'recruitTimeLess',1112:'hospital',1511:'heroCommand'});
+// Yalnız bir birliği hızlandıran binalar: [1110, birlik, indirim]. İndirim 10000 = %100.
+export function troopTimeReduction(owned,levels,troopId){let n=0;for(const [id,lv] of Object.entries(owned)){if(!lv)continue;for(const [e,p,v] of levels[id*100+lv].effect)if(e===1110&&p===troopId)n+=v}return n/10000}
 // Farklı binaların aynı etkisi toplanır; UserResData bina üretimini tek alan olarak alır (build_effect_city). Sunucu toplamıyla karşılaştırılmadı.
 export function cityEffects(owned,levels){const out={};for(const [id,lv] of Object.entries(owned)){if(!lv)continue;const r=levels[id*100+lv];if(!r)throw Error('Bina seviyesi yok');for(const [e,v] of r.effect){const k=BUILD_EFFECT[e];if(k)out[k]=(out[k]||0)+v}}return out}

@@ -12,3 +12,29 @@ const troop={troop_id:200059,base_type:2,attack_type:1,race_id:8,special_type:[1
 test('scopes match class, reach, race, size and single troop',()=>{assert.deepEqual([0,102,103,201,202,308,306,401,402,200059,200001].map(p=>scopeMatches(p,troop)),[true,true,false,true,false,true,false,true,false,true,false])});
 test('equipment sub-effects grow with refining and battle effects stay skills',()=>{const item={attributes:[[0,3003,0,400,4009,0,1],[1,3003,0,520,4009,0,1]],special_effect:[[7,10],[8,30]]},fx={7:{effects:[[4405,308,300]],battle_effects:[]},8:{effects:[],battle_effects:[280001]}};const r=equipmentBonuses(item,{strengthen:1,subs:[{id:7,refine:2},{id:8,refine:4}]},fx);assert.deepEqual(r.bonuses.map(b=>[b.attribute,b.value]),[[3,5.2],[9,1],[5,9]]);assert.deepEqual(r.battle,[{skill:280001,level:5,sub:8}]);assert.deepEqual(subEffectPool(item).map(x=>x.share),[.25,.75]);assert.throws(()=>equipmentBonuses(item,{subs:[{id:9}]},fx),/Alt özellik/)});
 test('troop contributions stay separate and skip other troops',()=>{const r=troopContributions(troop,[decodeEffect(4405,308,300),decodeEffect(4405,306,900),decodeEffect(4200,0,500),decodeEffect(4009,0,20),decodeEffect(3003,0,900)]);assert.deepEqual(r[5],{name:'savunma',base:56,flat:3,percent:5});assert.deepEqual([r[9].flat,r[9].percent,r[8].percent],[20,5,0])});
+// — Komutan zinciri. Satırlar yapaydır; gerçek tablolarla tools/audit-combinations.mjs çalışır. —
+import {commanderSkillBonuses,skillPointAudit,canEquip,commanderLoadout,skillGroups,skillCap,scalesWithLevel} from './combat-bonuses.mjs';
+const FX=Object.fromEntries([[1,[[3003,0,100]],[9001],901],[901,[[3003,0,3000]],[9101]],[2,[[4001,0,200]],[]],[3,[],[9002]],[4,[],[9003],904],[904,[[5501,0,1]],[9003]],...[5,6,7,8,9,10,11,12].map(i=>[i,[],[]]),[50,[[4005,101,300],[5500,0,2]],[9050]],[60,[[3004,0,500]],[]]].map(([id,effects,battle_effects,max_effect_id=0])=>[id,{effects,battle_effects,max_effect_id}]));
+const HERO={heroid:7,race_id:2,respect:1000,require_influence_level:1,command_base:100,command_grow:100,skill:'1,2,3;4,5,6;7,8,9;10,11,12'},PTS=Object.fromEntries(Array.from({length:25},(_,i)=>[101+i,{respect_add_count:(i+1)*100}])),RAR={strengthen_level_max:1,refine_level_max:5,refine_cost:[[1,1],[2,1],[3,2],[4,2],[5,3]]};
+const IT=o=>({equipment_id:1,rarity:4,position:1,limited_hero:0,limited_race:[],attributes:[[0,3003,0,1000],[1,3003,0,1550]],special_effect:[[50,1]],unique_effect:0,...o}),TROOP={troop_id:200001,damage_base:100,defense_base:100,resistance_base:100,speed_base:100,siege_base:100,hp:10,base_type:1,attack_type:1,race_id:2,special_type:[]},G4=skillGroups(HERO.skill);
+test('titles cap at 15 and others at 7; the last title level replaces the effect',()=>{
+ assert.deepEqual([skillCap(0),skillCap(1),skillCap(2)],[15,7,7]);const at=l=>commanderSkillBonuses(G4,{1:l},FX);assert.equal(at(14).bonuses[0].value,14);assert.deepEqual(at(14).battle,[{skill:9001,level:14,source:1,maxed:false}]);
+ assert.equal(at(15).bonuses.length,1);assert.equal(at(15).bonuses[0].value,30);assert.equal(at(15).battle[0].skill,9101);assert.throws(()=>at(16));assert.throws(()=>commanderSkillBonuses(G4,{2:8},FX));
+});
+test('points come from level, respect and buff; titles need earlier points and respect',()=>{
+ const full={1:15,4:15,7:15,10:15,2:5,5:5,8:5};assert.deepEqual(skillPointAudit(G4,full,{level:50,respect:25}),{total:75,spent:75,left:0,used:[20,20,20,15],errors:[]});
+ assert.match(skillPointAudit(G4,full,{level:49,respect:25}).errors[0],/puan 75\/74/);assert.match(skillPointAudit(G4,{1:1},{level:50,respect:0}).errors[0],/1\. unvan için 5/);assert.match(skillPointAudit(G4,{...full,10:0,11:1},{level:50,respect:4}).errors.join(),/4\. unvan saygıyla/);
+});
+test('refining scales sub and unique effects, not base attributes or work slots',()=>{
+ const x=equipmentBonuses(IT(),{strengthen:1,refine:5,subs:[{id:50,refine:5}]},FX,RAR);assert.deepEqual(x.bonuses.map(b=>b.raw),[1550,1800,2]);assert.deepEqual(x.battle,[{skill:9050,level:6,sub:50}]);assert.equal(scalesWithLevel(5500),false);
+ const own=IT({limited_hero:7,unique_effect:60,special_effect:[]});assert.equal(equipmentBonuses(own,{refine:5},FX,RAR).bonuses[1].value,30);assert.equal(equipmentBonuses({...own,limited_hero:0},{refine:5},FX,RAR).bonuses.length,1);
+ assert.throws(()=>equipmentBonuses(IT(),{refine:6},FX,RAR),/Arıtma/);assert.throws(()=>equipmentBonuses(IT(),{strengthen:2},FX,RAR),/Güçlendirme/);
+});
+test('race, hero and relic slot decide who may wear an item',()=>{
+ assert.equal(canEquip(HERO,IT({limited_race:[1]})),false);assert.equal(canEquip(HERO,IT({limited_race:[1]}),{equipAny:true}),true);assert.equal(canEquip(HERO,IT({limited_hero:8}),{equipAny:true}),false);assert.deepEqual([0,1].map(respect=>canEquip(HERO,IT({position:3}),{respect})),[false,true]);
+});
+test('the whole chain at R25 adds its parts and refuses illegal choices',()=>{
+ const base={hero:HERO,points:PTS,level:50,respect:3500,learned:{1:15,2:5,4:15,5:5},equipment:[{item:IT({limited_race:[1]}),rarity:RAR,strengthen:1,mastery:100,refine:5,sub:50}],troops:[TROOP]},x=commanderLoadout(base,FX);
+ assert.deepEqual(x.errors,[]);assert.equal(x.respect,25);assert.equal(x.commander.command,50);assert.equal(x.commander.powerFlat,45.5);assert.equal(x.troops[0].attributes[1].flat,10);assert.equal(x.troops[0].attributes[5].flat,18);assert.equal(x.battle.length,3);
+ assert.deepEqual(commanderLoadout({...base,learned:{1:15,2:5,5:5}},FX).errors,['giyilemez 1']);assert.match(commanderLoadout({...base,respect:999},FX).errors.join(),/katılmadı/);assert.match(commanderLoadout({...base,equipment:[base.equipment[0],base.equipment[0]]},FX).errors.join(),/yuva 1 dolu/);assert.match(commanderLoadout({...base,equipment:[{...base.equipment[0],sub:60}]},FX).errors.join(),/alt özellik 60/);
+});

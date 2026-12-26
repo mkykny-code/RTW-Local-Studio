@@ -4,7 +4,7 @@
 const num=v=>{if(typeof v!=='number'||!Number.isFinite(v))throw Error('Sayı gerekli');return v};
 const count=v=>{if(!Number.isSafeInteger(v)||v<0)throw Error('Negatif olmayan tam sayı gerekli');return v};
 const int=Math.trunc; // Python int()
-export const LIMITS=Object.freeze({respectLevel:25,heroLevel:50,titleSkillLevel:15,skillLevel:7,vitalityMax:1200000,vitalityPerSecond:55,vitalityMove:200000,marchRatio:2,taxInterval:7200,taxMax:5});
+export const LIMITS=Object.freeze({respectLevel:25,heroLevel:50,titleSkillLevel:15,skillLevel:7,vitalityMax:1200000,vitalityPerSecond:55,vitalityMove:200000,marchRatio:2,reinforceRatio:5,taxInterval:7200,taxMax:5});
 
 // HeroData.getHeroSkillPointStage / getHeroSkillPointNeedRespect / getTotalNumBySkillLevel
 export function respectThreshold(hero,points,level){
@@ -61,19 +61,39 @@ export function equipmentAttributes(item,strengthen=0,addPercent=100){
  const row=item.attributes.find(r=>r[0]===strengthen);if(!row)throw Error('Güçlendirme seviyesi');
  const out=[];for(let i=1;i+2<row.length;i+=3)out.push({effect:row[i],param:row[i+1],value:int(row[i+2]*addPercent/100)});return out;
 }
+// EquipmentUtil.setEquipmentEffect: ustalık oranı ekranda YAZAN tam sayıya uygulanır, ham değere değil. Sunucunun savaşta hangisini kullandığı bilinmiyor.
+// raw 100 katı saklanır; hp:true ise can değeridir ve bölünmez (SkillUtil.handleEffectValue).
+export const equipmentShown=(raw,addPercent=100,{hp=false}={})=>int((hp?num(raw):Math.floor(num(raw)/100))*addPercent/100);
+// EquipmentData.getRefineCost, getNumberForRefining. rarity: tb_cfg_equipment_rarity satırı.
+export const refineStep=(rarity,refine)=>refine>=rarity.refine_level_max?null:rarity.refine_cost.find(([l])=>l===count(refine)+1)?.[1]??0;
+export const refineTotal=(rarity,refine)=>1+rarity.refine_cost.filter(([l])=>l<=count(refine)).reduce((n,[,c])=>n+c,0);
 // EquipmentData.getHeroEquipmentEffect: alt özellik, arıtma seviyesi + 1 ile çarpılır.
 export const refinedEffect=(value,refine=0)=>num(value)*(count(refine)+1);
 
 // ArmyOpUtils.getDistance, ArmyData.getMoveShowInfo, ArmyOpUtils.getArmyOpMoveTime
 export const widToXY=wid=>({x:Math.floor(wid/10000),y:wid%10000});
 export function distance(a,b){const p=widToXY(a),q=widToXY(b);return Math.sqrt((p.x-q.x)**2+(p.y-q.y)**2)}
-export function marchSeconds(from,to,rawSpeed,{transfer=false,ownTerritory=false}={}){
- let speed=num(rawSpeed);if(transfer)speed*=ownTerritory?3:2;speed*=LIMITS.marchRatio;
+// ringTransfer: yüzüğün aktarım hızı eki (0-1), yalnız aktarım panelinde orana eklenir (OpPanelTransfer.updateView).
+export function marchSeconds(from,to,rawSpeed,{transfer=false,ownTerritory=false,ringTransfer=0}={}){
+ let speed=num(rawSpeed);if(transfer)speed*=(ownTerritory?3:2)+num(ringTransfer);speed*=LIMITS.marchRatio;
  return Math.abs(speed)<.001?0:int(distance(from,to)/(int(speed)/100)*3600);
 }
+// ArmyData.getReinforceMoveShowInfo: takviye 5 kat hızlıdır. Hız burada tam kareye, normal yürüyüşte yüzde bire yuvarlanır; iki kural istemcide de farklıdır.
+export function reinforceSeconds(from,to,shownSpeed){
+ const speed=int(num(shownSpeed))*100*LIMITS.marchRatio*LIMITS.reinforceRatio,tiles=int(speed/100);return tiles?int(distance(from,to)/tiles*3600):0;
+}
+// HeroData.getHeroVitalityMax, getHeroVitalityAdd: yüzük üst sınıra puan, fraksiyon saniyelik artışa oran ekler.
+export const vitalityMax=(ringPoints=0)=>LIMITS.vitalityMax+num(ringPoints)*10000;
+export const vitalityRate=(perSecond=LIMITS.vitalityPerSecond,factionRate=0)=>num(perSecond)*(1+num(factionRate));
+// OpPanelBase.getMoveVitalityCost ve HeroData.isHeroVitalityNotEnough. buff: etkinlik yüzdesi, eksi olabilir.
+export const vitalityCost=(buff=0)=>Math.floor(LIMITS.vitalityMove*(100+num(buff))/100);
+// Keşif ve tatbikat: yüzük önce taban 20 puandan düşer, sonra yukarı yuvarlanır (calVitalityCost). Puan döner.
+export const eventVitalityCost=(ringReduction=0,buff=0)=>Math.ceil((LIMITS.vitalityMove/10000-num(ringReduction))*(1+num(buff)/100));
+// Ekranda görülen tam puan, bedelin tam puanından azsa hareket edilemez.
+export const canMove=(points,buff=0)=>num(points)>=Math.floor(vitalityCost(buff)/10000);
 // HeroData.getHeroVitality / getHeroEnoughVitalityLeftTime (10000 = 1 puan)
 export const vitality=(stored,elapsed,perSecond=LIMITS.vitalityPerSecond,max=LIMITS.vitalityMax)=>int(Math.min(num(stored)+num(elapsed)*perSecond,max)/10000);
-export const secondsUntilMove=(stored,perSecond=LIMITS.vitalityPerSecond)=>Math.max(0,(LIMITS.vitalityMove-num(stored))/perSecond);
+export const secondsUntilMove=(stored,perSecond=LIMITS.vitalityPerSecond,{elapsed=0,buff=0}={})=>Math.max(0,(vitalityCost(buff)-num(stored)-num(elapsed)*perSecond)/perSecond);
 
 // UserResData.getResAmount: saatlik üretim. Yüzük katkısı yalnız bina üretimine uygulanır.
 export const productionPerHour=({field=0,build=0,city=0,legion=0,buff=0,ring=0,faction=0,ringBuild=0})=>(field+build+city+legion)*(100+buff+ring+faction)/100+build*ringBuild/100;
