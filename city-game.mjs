@@ -19,6 +19,15 @@ export function createCityGame(cities){
  }
  function movements(){return marches.map(m=>{const a=valid.get(m.from),b=valid.get(m.to),p=(turn-m.start)/(m.arrival-m.start);return {...m,x:a.x+(b.x-a.x)*p,y:a.y+(b.y-a.y)*p,remaining:m.arrival-turn}})}
 
+ function snapshot(){return {version:1,turn,nextId,owned:[...owned].map(([id,c])=>[id,{...c}]),marches:marches.map(m=>({...m}))}}
+ function restore(data){
+  const integer=(v,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
+  if(!data||data.version!==1||!integer(data.turn,0,1000000)||!integer(data.nextId,1)||!Array.isArray(data.owned)||data.owned.length>valid.size||!Array.isArray(data.marches)||data.marches.length>100)return false;
+  const cities=new Map(),ids=new Set(),moves=[];
+  for(const row of data.owned){if(!Array.isArray(row)||row.length!==2)return false;const [id,c]=row;if(typeof id!=='string'||!valid.has(id)||cities.has(id)||!c||!integer(c.level,1,10)||!['wood','stone','food','troops'].every(k=>integer(c[k])))return false;cities.set(id,{level:c.level,wood:c.wood,stone:c.stone,food:c.food,troops:c.troops})}
+  for(const m of data.marches){if(!m||!integer(m.id,1,data.nextId-1)||ids.has(m.id)||typeof m.from!=='string'||typeof m.to!=='string'||!cities.has(m.from)||!valid.has(m.to)||m.from===m.to||!integer(m.count,1)||!integer(m.start,0,data.turn)||!integer(m.arrival,data.turn+1))return false;const a=valid.get(m.from),b=valid.get(m.to);if(![a.x,a.y,b.x,b.y].every(Number.isFinite)||m.arrival!==m.start+Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/30)))return false;ids.add(m.id);moves.push({id:m.id,from:m.from,to:m.to,count:m.count,start:m.start,arrival:m.arrival})}
+  turn=data.turn;nextId=data.nextId;owned=cities;marches=moves;return true;
+ }
  function state(id){const c=get(id);return {turn,city:c?{...c}:null,owned:owned.size}}
- return {claim,upgrade,recruit,advance,state,march,movements};
+ return {claim,upgrade,recruit,advance,state,march,movements,snapshot,restore};
 }
