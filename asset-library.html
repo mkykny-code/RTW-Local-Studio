@@ -150,6 +150,33 @@ async function openRawPreview(row,btn,host){
  btn.textContent='SHA-256 doğrulandı'
  }catch(e){btn.textContent=e.message}finally{btn.disabled=false}
 }
+let reviewIndex=0,reviewData=null,reviewManifest=null,reviewUrl=null,reviewGeneration=0;
+async function reviewCommand(q){
+ const host=$('masterReport'),generation=++reviewGeneration;clearTimeout(masterTimer);
+ try{
+ if(!reviewData){reviewData=await masterJSON('geometry-review');reviewManifest=await(await jobRequest('/contents/catalog/master/review-sheets/manifest.json',{headers:{Accept:'application/vnd.github.raw+json'}})).json();if(String(reviewData.runId)!==String(reviewManifest.runId)){reviewData=null;throw Error('Galeri raporu henüz eşleşmedi')}}
+ const rows=reviewData.records.filter(r=>r.sheet);
+ const storage='rtw-review-'+reviewData.runId;
+ const notes=JSON.parse(localStorage.getItem(storage)||'{}');
+ if(q==='inceleme raporu'){host.textContent='Geometri: '+reviewData.independentGeometryMatches+'/'+reviewData.total+' | Görsel onay: '+Object.values(notes).filter(x=>x.status==='approved').length+' | Hatalı: '+Object.values(notes).filter(x=>x.status==='rejected').length+' | Yerel kayıtlar';return}
+ if(q==='sonraki model')reviewIndex=Math.min(rows.length-1,reviewIndex+1);
+ if(q==='önceki model')reviewIndex=Math.max(0,reviewIndex-1);
+ if(/^model \d+$/.test(q)){let n=Number(q.slice(6));if(n<1||n>rows.length)throw Error('Model numarası 1-'+rows.length);reviewIndex=n-1}
+ const r=rows[reviewIndex],key=r.archive+'/'+r.hash+'/'+r.offset;
+ if(q==='model onayla'||q==='model hatalı'||q.startsWith('model tanımla ')){notes[key]={...notes[key],...(q.startsWith('model tanımla ')?{name:q.slice(14)}:{status:q==='model onayla'?'approved':'rejected'})};localStorage.setItem(storage,JSON.stringify(notes))}
+ const file='sheet-'+String(r.sheet).padStart(2,'0')+'.png';
+ host.textContent='Model '+(reviewIndex+1)+'/'+rows.length+' | '+r.hash+' | '+r.archive+' | '+r.vertices+' köşe / '+r.triangles+' üçgen | '+(notes[key]?.status||'Görsel inceleme bekliyor')+' '+(notes[key]?.name||'')+'\nGörüntü yükleniyor…';
+ const data=await verifiedBytes('catalog/master/review-sheets/'+file,reviewManifest.files[file]);
+ if(generation!==reviewGeneration)return;
+ if(reviewUrl)URL.revokeObjectURL(reviewUrl);
+ reviewUrl=URL.createObjectURL(new Blob([data],{type:'image/png'}));
+ const image=new Image();image.src=reviewUrl;await image.decode();if(generation!==reviewGeneration)return;
+ const slot=rows.slice(0,reviewIndex).filter(x=>x.sheet===r.sheet).length;
+ const canvas=document.createElement('canvas');canvas.width=300;canvas.height=136;canvas.style.width='100%';canvas.style.maxWidth='600px';canvas.style.display='block';
+ canvas.getContext('2d').drawImage(image,(slot%4)*300,Math.floor(slot/4)*136,300,136,0,0,300,136);
+ host.textContent=host.textContent.replace('\nGörüntü yükleniyor…','\nÜç ortografik görünüm; kaplamasız. Onaylar bu cihazda saklanır.');host.append(canvas);
+ }catch(e){reviewData=null;host.textContent='Model inceleme: '+e.message}
+}
 const commandAliases={
  'çöz':'masterRun','başlat':'masterRun','otonom başlat':'masterRun','otonom devam':'masterRun','devam et':'masterRun','kalan modelleri çöz':'masterRun','tüm modelleri çöz':'masterRun','master':'masterRun',
  'durum':'masterStatus','otonom durum':'masterStatus','güncelle':'masterStatus','ilerleme':'masterStatus',
@@ -160,8 +187,9 @@ const commandAliases={
 const reportCommands=['engeller','ai raporu','denemeler','testler','test sonuçları','test durumu','kalan modeller','yeni modeller','paketler','dünya raporu','kaplama durumu','iskelet durumu','oyun durumu','tam rapor'];
 $('commandRun').onclick=()=>{
  const q=$('assetCommand').value.trim().toLocaleLowerCase('tr-TR');
+ if(['modelleri göster','sonraki model','önceki model','model onayla','model hatalı','inceleme raporu'].includes(q)||/^model \d+$/.test(q)||q.startsWith('model tanımla ')){reviewCommand(q);return}
  if(['yardım','komutlar','help'].includes(q)){
-  $('commandNote').textContent='BAŞLATMA / KONTROL: çöz, otonom devam, durum, otonom durdur, test et. RAPOR: '+reportCommands.join(', ')+'. KAYNAKLAR: '+Object.keys(commandAliases).join(', ')+'. KATEGORİLER: tümü, şehirler, askerler, komutanlar, ekipmanlar, binalar, animasyonlar, sesler, kaplamalar, modeller, bilinmeyenler, oyun verileri. ARAMA: ara <isim veya hash>. Henüz çözümleyicisi olmayan aşamalar yalnızca durum raporu verir.';return
+  $('commandNote').textContent='MODEL İNCELEME: modelleri göster, model 1, sonraki model, önceki model, model onayla, model hatalı, model tanımla <isim>, inceleme raporu. BAŞLATMA / KONTROL: çöz, otonom devam, durum, otonom durdur, test et. RAPOR: '+reportCommands.join(', ')+'. KAYNAKLAR: '+Object.keys(commandAliases).join(', ')+'. KATEGORİLER: tümü, şehirler, askerler, komutanlar, ekipmanlar, binalar, animasyonlar, sesler, kaplamalar, modeller, bilinmeyenler, oyun verileri. ARAMA: ara <isim veya hash>. Henüz çözümleyicisi olmayan aşamalar yalnızca durum raporu verir.';return
  }
  if(['otonom durdur','görevi durdur','iptal'].includes(q)){cancelMaster();return}
  if(['test et','testleri çalıştır'].includes(q)){runQuickTests();return}
