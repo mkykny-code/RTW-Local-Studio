@@ -13,3 +13,6 @@ test('overview camera coordinates roundtrip and clamp at edges',()=>{for(const [
 
 import {panRegion,shiftCameraPose} from './world-window.mjs';
 test('drag recenters region and preserves camera offset at exact raster shift',()=>{const p=panRegion([1462,1087],6.4,-5.8);assert.deepEqual(p,{x:1469,y:1082,dx:6,dy:-6});assert.deepEqual(shiftCameraPose({position:[6,13,6],target:[6,0,-6]},p.dx,p.dy),{position:[0,13,12],target:[0,0,0]});assert.equal(panRegion([11,11],-8,-8),null);assert.deepEqual(panRegion([2129,2129],9,9),{x:2132,y:2132,dx:2,dy:2})});
+
+import {groundTextureTransform} from './world-window.mjs';
+test('overlapping regional windows produce same world UV modulo repeat',()=>{const fract=v=>v-Math.floor(v),sample=(x0,y0,x,z)=>{const t=groundTextureTransform(x0,y0);return [fract((x-x0+.5)/23*t.repeat[0]+t.offset[0]),fract((1-(z-y0+.5)/23)*t.repeat[1]+t.offset[1])]};for(const [x,z] of [[1462,1087],[1466,1090],[1459,1085]]){const a=sample(1451,1076,x,z),b=sample(1457,1082,x,z);for(let i=0;i<2;i++)assert.ok(Math.min(Math.abs(a[i]-b[i]),1-Math.abs(a[i]-b[i]))<1e-9)}assert.throws(()=>groundTextureTransform(0,0,0))});
