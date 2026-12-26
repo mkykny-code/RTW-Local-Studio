@@ -5,15 +5,11 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {decodePng} from './png.mjs';
+import {primitives} from './glb.mjs';
 import {FACADE_BINDINGS} from '../facade-bindings.mjs';
 const root=process.argv[2];if(!root)throw Error('RTW-Asset-Vault yolu gerekli');
 const sha=b=>createHash('sha256').update(b).digest('hex'),json=p=>JSON.parse(readFileSync(join(root,p),'utf8'));
 const read=r=>{const b=readFileSync(join(root,r.path));if(sha(b)!==r.sha256)throw Error('SHA '+r.path);return b};
-export function primitives(b){
- const n=b.readUInt32LE(12),j=JSON.parse(b.toString('utf8',20,20+n)),bin=b.subarray(28+n);
- const get=i=>{const a=j.accessors[i],v=j.bufferViews[a.bufferView],c={SCALAR:1,VEC2:2,VEC3:3}[a.type],[s,f]={5126:[4,'readFloatLE'],5125:[4,'readUInt32LE'],5123:[2,'readUInt16LE']}[a.componentType],o=(v.byteOffset||0)+(a.byteOffset||0),stride=v.byteStride||c*s;return Array.from({length:a.count*c},(_,k)=>bin[f](o+Math.floor(k/c)*stride+k%c*s))};
- return j.meshes.flatMap(m=>m.primitives).map(p=>({pos:get(p.attributes.POSITION),uv:get(p.attributes.TEXCOORD_0),index:get(p.indices)}));
-}
 export function seams({pos,uv,index}){
  let size=0;for(let c=0;c<3;c++){let a=Infinity,b=-Infinity;for(let i=c;i<pos.length;i+=3){a=Math.min(a,pos[i]);b=Math.max(b,pos[i])}size=Math.max(size,b-a)}
  const ids=new Map(),id=v=>{const k=[0,1,2].map(c=>Math.round(pos[v*3+c]/size*20000)).join();if(!ids.has(k))ids.set(k,ids.size);return ids.get(k)},edges=new Map();
