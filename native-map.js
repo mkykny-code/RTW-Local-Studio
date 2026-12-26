@@ -1,0 +1,58 @@
+// Only exact client bytes; no generated terrain or guessed coordinates.
+export async function openNativeMap({host,jobRequest,layers,initialHash='fb44ccfa'}){
+ const n=2143,valid=layers.filter(x=>/^catalog\/scripts\/map-[a-f0-9]{8}-\d+\.bin\.zlib$/.test(x.previewPath||'')&&x.squareLayouts?.some(s=>s.width===n&&[1,2].includes(s.channels)&&x.bytes===n*n*s.channels)&&/^[a-f0-9]{64}$/.test(x.sha256));
+ host.replaceChildren();
+ const el=(tag,label)=>{const e=document.createElement(tag);if(label)e.textContent=label;return e};
+ const title=el('h3','RTW 2.0 • Orijinal dünya verisi');host.append(title);
+ const note=el('p','Harita katmanları yükleniyor. Renkler veri kimliğini gösterir; oyun içi kaplama ve yükseklik henüz uygulanmadı.');host.append(note);
+ const select=el('select'),channel=el('select'),load=el('button','Katmanı aç'),zoom=el('input'),reset=el('button','Tüm dünya'),inspect=el('p'),canvas=el('canvas');
+ zoom.type='range';zoom.min='0';zoom.max='5';zoom.step='.1';zoom.value='0';
+ canvas.width=canvas.height=960;canvas.style.cssText='width:100%;max-width:960px;display:block;background:#121a22;touch-action:none;border-radius:10px';
+ for(const x of valid)select.add(new Option(x.module.split('\\').pop()+' · '+x.bytes+' B',x.hash));
+ if(valid.some(x=>x.hash===initialHash))select.value=initialHash;
+ channel.add(new Option('İlk veri baytı','0'));channel.add(new Option('İkinci veri baytı','1'));
+ host.append(select,channel,load,zoom,reset,canvas,inspect);
+ const ctx=canvas.getContext('2d',{alpha:false}),bitmap=el('canvas');bitmap.width=bitmap.height=n;const bc=bitmap.getContext('2d',{alpha:false});
+ let active=null,bytes=null,channels=1,x=n/2,y=n/2,span=n,serial=0,drag=null;
+ const palette=[[57,91,61],[99,131,77],[65,116,159],[140,141,139],[155,128,75],[108,137,100],[176,165,117],[69,78,86]];
+ function color(v,isTerrain){if(isTerrain)return palette[v&7];if(v===0)return[19,29,34];return [(v*73)%180+55,(v*47)%180+55,(v*97)%180+55]}
+ function draw(){
+  if(!bytes)return;
+  span=n/Math.pow(2,Number(zoom.value));x=Math.max(span/2,Math.min(n-span/2,x));y=Math.max(span/2,Math.min(n-span/2,y));
+  ctx.imageSmoothingEnabled=false;
+  // Game data order is x-major: image column=x, row=y.
+  ctx.drawImage(bitmap,x-span/2,y-span/2,span,span,0,0,canvas.width,canvas.height);
+  ctx.strokeStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.moveTo(470,480);ctx.lineTo(490,480);ctx.moveTo(480,470);ctx.lineTo(480,490);ctx.stroke();
+  inspect.textContent='Merkez X '+Math.floor(x+1)+' / Y '+Math.floor(y+1)+' | görünür alan '+Math.ceil(span)+' kare';
+ }
+ function raster(){
+  const img=bc.createImageData(n,n),dest=img.data,terrain=/\\map_all_data\.py$/i.test(active.module),ch=Math.min(channels-1,Number(channel.value));channel.disabled=channels===1;
+  for(let yy=0;yy<n;yy++)for(let xx=0;xx<n;xx++){
+   const v=bytes[(xx*n+yy)*channels+ch],c=color(v,terrain),i=(yy*n+xx)*4;dest[i]=c[0];dest[i+1]=c[1];dest[i+2]=c[2];dest[i+3]=255;
+  }bc.putImageData(img,0,0);draw()
+ }
+ async function loadLayer(){
+  const id=++serial,layer=valid.find(x=>x.hash===select.value);if(!layer)return;
+  load.disabled=true;note.textContent='Özel depodan doğrulanmış katman okunuyor…';
+  try{
+   let r=await jobRequest('/contents/'+layer.previewPath);let d=await r.json();
+   if(!d.content){if(!/^[a-f0-9]{40}$/.test(d.sha||''))throw Error('Blob kimliği');d=await(await jobRequest('/git/blobs/'+d.sha)).json()}
+   if(d.encoding!=='base64'||typeof d.content!=='string')throw Error('Katman okunamadı');
+   const packed=Uint8Array.from(atob(d.content.replace(/\s/g,'')),c=>c.charCodeAt(0));if(packed.length>4*1024*1024)throw Error('Sıkıştırılmış boyut sınırı');
+   const reader=new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate')).getReader(),parts=[];let total=0;
+   try{for(;;){const {value,done}=await reader.read();if(done)break;total+=value.length;if(total>layer.bytes)throw Error('Katman boyutu aşıldı');parts.push(value)}}finally{await reader.cancel().catch(()=>{})}
+   if(total!==layer.bytes)throw Error('Katman boyutu eşleşmedi');const raw=new Uint8Array(total);let at=0;for(const b of parts){raw.set(b,at);at+=b.length}
+   const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('');
+   if(sha!==layer.sha256)throw Error('SHA-256 doğrulanamadı');if(id!==serial)return;
+   active=layer;bytes=raw;channels=raw.length/(n*n);x=y=n/2;zoom.value='0';channel.value='0';raster();
+   note.textContent=layer.module+' | '+n+' × '+n+' | SHA-256 doğrulandı. Renkler ham katman kodlarını temsil eder; 3B yükseklik ve kaplama değildir.';
+  }catch(e){note.textContent='Harita yüklenemedi: '+e.message}finally{load.disabled=false}
+ }
+ load.onclick=loadLayer;select.onchange=loadLayer;channel.onchange=()=>{if(bytes)raster()};zoom.oninput=draw;
+ reset.onclick=()=>{x=y=n/2;zoom.value='0';draw()};
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,cx:x,cy:y}};
+ canvas.onpointermove=e=>{if(!drag)return;const r=canvas.getBoundingClientRect();x=drag.cx-(e.clientX-drag.x)*span/r.width;y=drag.cy-(e.clientY-drag.y)*span/r.height;draw()};
+ canvas.onpointerup=e=>{if(!drag)return;const r=canvas.getBoundingClientRect();if(bytes&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5){const xx=Math.floor(x-span/2+(e.clientX-r.left)*span/r.width),yy=Math.floor(y-span/2+(e.clientY-r.top)*span/r.height);if(xx>=0&&xx<n&&yy>=0&&yy<n){const p=(xx*n+yy)*channels;inspect.textContent='X '+(xx+1)+' / Y '+(yy+1)+' | WID '+((xx+1)*10000+yy+1)+' | Ham değer '+Array.from(bytes.subarray(p,p+channels)).join(' / ')}}drag=null};
+ canvas.onpointercancel=()=>{drag=null};canvas.onwheel=e=>{e.preventDefault();zoom.value=String(Math.max(0,Math.min(5,Number(zoom.value)+(e.deltaY<0?.35:-.35))));draw()};
+ if(valid.length)await loadLayer();else note.textContent='Doğrulanmış tarayıcı katmanı bulunamadı.';
+}
