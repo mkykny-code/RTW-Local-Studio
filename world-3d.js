@@ -10,3 +10,15 @@ export function openWorld3D(host,bitmap,cities){
  const draw=()=>renderer.render(scene,camera);controls.addEventListener('change',draw);const resize=new ResizeObserver(()=>{const w=Math.max(280,host.clientWidth);renderer.setSize(w,420);camera.aspect=w/420;camera.updateProjectionMatrix();draw()});resize.observe(host);draw();
  return {dispose(){resize.disconnect();controls.dispose();ground.geometry.dispose();ground.material.dispose();texture.dispose();dots.dispose();points.material.dispose();renderer.dispose();host.replaceChildren()}};
 }
+
+export function openHeightHypothesis(host,data){
+ if(data.sourceHash!=='c904996b'||data.semanticVerified!==false||data.width!==257||data.height!==257||!Array.isArray(data.values)||data.values.length!==66049||data.values.some(v=>!Number.isInteger(v)||v<0||v>255))throw Error('Deneysel veri doğrulanamadı');
+ host.replaceChildren();const note=document.createElement('p');note.textContent='DENEYSEL ARAZİ: c904996b gri tonları. Orijinal yükseklik veya dünya koordinatı doğrulanmadı.';host.append(note);
+ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));host.append(renderer.domElement);renderer.domElement.style.cssText='width:100%;touch-action:none;display:block';
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x101c1b);const camera=new THREE.PerspectiveCamera(45,1,.1,500);camera.position.set(0,80,100);
+ const controls=new OrbitControls(camera,renderer.domElement);controls.maxPolarAngle=Math.PI/2-.02;
+ const geometry=new THREE.PlaneGeometry(100,100,256,256);geometry.rotateX(-Math.PI/2);const pos=geometry.attributes.position;for(let i=0;i<pos.count;i++)pos.setY(i,data.values[i]/255*18);geometry.computeVertexNormals();
+ const material=new THREE.MeshStandardMaterial({color:0x8caa76,roughness:1});scene.add(new THREE.Mesh(geometry,material));scene.add(new THREE.HemisphereLight(0xffffff,0x38422d,2));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-30,60,20);scene.add(sun);
+ const draw=()=>renderer.render(scene,camera);controls.addEventListener('change',draw);const resize=new ResizeObserver(()=>{const w=Math.max(280,host.clientWidth);renderer.setSize(w,420);camera.aspect=w/420;camera.updateProjectionMatrix();draw()});resize.observe(host);draw();
+ return {dispose(){resize.disconnect();controls.dispose();geometry.dispose();material.dispose();renderer.dispose();host.replaceChildren()}};
+}
