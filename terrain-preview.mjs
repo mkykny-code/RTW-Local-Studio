@@ -9,6 +9,8 @@ export function planTerrainPreview(region,maxTextures=8){
  const chosen=[...counts].sort((a,b)=>b[1]-a[1]||a[0]-b[0]).slice(0,maxTextures).map(([base])=>({base,...byBase.get(base)}));
  return {minX,minY,chosen,cells:region.cells};
 }
+// Plane rotated -PI/2 maps canvas top to negative world Z (north).
+export function terrainCanvasPosition(cell,plan){return [(cell.x-plan.minX)*64,(cell.y-plan.minY)*64]}
 export async function loadTerrainPreview(region,request,cache){
  const plan=planTerrainPreview(region);if(!plan?.chosen.length)return null;
  const images=new Map();
@@ -23,6 +25,6 @@ export async function loadTerrainPreview(region,request,cache){
  if(!images.size)return null;
  const canvas=document.createElement('canvas');canvas.width=canvas.height=23*64;const ctx=canvas.getContext('2d');if(!ctx)return null;
  let covered=0;const colors={1:'#4c7341',2:'#7e894d',3:'#d8e5eb',4:'#745b4a',5:'#c09f62'};
- for(const c of plan.cells){const x=(c.x-plan.minX)*64,y=(c.y-plan.minY)*64;ctx.fillStyle=colors[c.type]||'#414141';ctx.fillRect(x,y,64,64);const im=images.get(c.base);if(im){ctx.drawImage(im,0,0,256,256,x,y,64,64);covered++}}
+ for(const c of plan.cells){const [x,y]=terrainCanvasPosition(c,plan);ctx.fillStyle=colors[c.type]||'#414141';ctx.fillRect(x,y,64,64);const im=images.get(c.base);if(im){ctx.drawImage(im,0,0,256,256,x,y,64,64);covered++}}
  return {canvas,covered,textureCount:images.size,name:'Orijinal PNG adayları '+covered+'/529 kare; varyant ve UV deneysel'};
 }
