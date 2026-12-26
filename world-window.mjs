@@ -1,8 +1,9 @@
-import {buildTerrainRegion} from './terrain-region.mjs';
+import {buildTerrainRegion} from './terrain-region.mjs?v=3';
+// Ham dünya rasterleri x-major'dır: 86 şehrin hiçbiri dağ/nehir/yol karesine düşmez (tools/audit-terrain.mjs).
 export function cropWindow(raw,w,h,channels,x,y,radius=11){
  if(!Number.isInteger(w)||!Number.isInteger(h)||![1,2].includes(channels)||!(raw instanceof Uint8Array)||raw.length!==w*h*channels||!Number.isInteger(radius)||radius<0||radius>11||!Number.isInteger(x)||!Number.isInteger(y)||x-radius<0||y-radius<0||x+radius>=w||y+radius>=h)throw Error('Harita pencere sınırı');
  const side=radius*2+1,codes=[];
- for(let j=y-radius;j<=y+radius;j++)for(let i=x-radius;i<=x+radius;i++){const k=(j*w+i)*channels;codes.push(channels===2?raw[k]*256+raw[k+1]:raw[k])}
+ for(let j=y-radius;j<=y+radius;j++)for(let i=x-radius;i<=x+radius;i++){const k=(i*h+j)*channels;codes.push(channels===2?raw[k]*256+raw[k+1]:raw[k])}
  return {origin:[x,y],x0:x-radius,y0:y-radius,width:side,height:side,codes};
 }
 export function chooseCandidates(ground,bindings,maxPoints=49,maxTypes=7){
