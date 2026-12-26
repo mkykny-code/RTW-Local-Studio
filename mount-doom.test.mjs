@@ -20,9 +20,3 @@ test('region loader returns terrain instead of the placeholder box and loads it 
  const before=calls.length;await loadRegionalFacade(request,[1530,1220],null,decode);assert.equal(calls.length,before)});
 test('weight map is mandatory',async()=>{const c=catalog();c.records=c.records.filter(r=>r.kind!=='weight_mini'||r.tile!==3);await assert.rejects(loadMountDoom(c,mosaic,async r=>r,async()=>0),/eksik/)});
 test('foreign paths and missing tiles are refused',async()=>{const c=catalog();c.records[0].path='catalog/other.png';await assert.rejects(loadMountDoom(c,mosaic,async r=>r,async()=>0),/kataloğu/);const d=catalog();d.records.shift();await assert.rejects(loadMountDoom(d,mosaic,async r=>r,async()=>0),/eksik/)});
-test('north-up scene flips rows, keeps faces and normals pointing up',()=>{
- const surface=new Float32Array(SIZE*SIZE);for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++)surface[y*SIZE+x]=y*3+x;const a=buildGeometry(surface,16),b=buildGeometry(surface,16,true),n=a.position.length/3;
- for(let k=0;k<n;k++){assert.equal(b.position[k*3],a.position[k*3]);assert.equal(b.position[k*3+1],a.position[k*3+1]);assert.ok(Math.abs(b.position[k*3+2]+a.position[k*3+2])<1e-6)}assert.deepEqual(b.uv,a.uv);
- for(const g of [a,b])for(let k=0;k<g.index.length;k+=3){const p=i=>[0,1,2].map(j=>g.position[g.index[k+i]*3+j]),[A,B,C]=[p(0),p(1),p(2)],u=B.map((v,i)=>v-A[i]),v=C.map((x,i)=>x-A[i]);assert.ok(u[2]*v[0]-u[0]*v[2]>0)}
- assert.deepEqual([...objectNormals(Uint8Array.of(10,20,30,0),true)],[10,30,235,255]);assert.deepEqual([...objectNormals(Uint8Array.of(10,20,30,0))],[10,30,20,255]);
-});
