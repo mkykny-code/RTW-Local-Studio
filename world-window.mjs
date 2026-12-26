@@ -13,20 +13,23 @@ export function chooseCandidates(ground,bindings,maxPoints=49,maxTypes=7){
  return {origin:ground.origin,records,models:[...models.values()],totalCandidates:rows.length,status:'experimental raster candidates, nearest-first bounded preview'};
 }
 const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
+// Cache only the four verified source rasters, scoped to the request/session function.
+const sessionCache=new WeakMap();
+export function clearRegionCache(request){sessionCache.delete(request)}
 export async function loadRegionWindow(request,x,y){
  if(!Number.isInteger(x)||!Number.isInteger(y)||x<12||x>2132||y<12||y>2132)throw Error('1 tabanlı koordinat 12–2132 aralığında olmalı');
  const json=async path=>{const r=await request('/contents/'+path,{headers:{Accept:'application/vnd.github.raw+json'}});if(!r.ok)throw Error('Katalog HTTP '+r.status);return r.json()};
- const [catalog,bindings]=await Promise.all([json('catalog/natural-world-grid.json'),json('catalog/mountain-placement-hypotheses.json')]);
+ let state=sessionCache.get(request);if(!state){state={catalogs:Promise.all([json('catalog/natural-world-grid.json'),json('catalog/mountain-placement-hypotheses.json')]),rasters:new Map()};sessionCache.set(request,state)}let catalog,bindings;try{[catalog,bindings]=await state.catalogs}catch(e){if(sessionCache.get(request)===state)sessionCache.delete(request);throw e}
  const load=async(name,channels)=>{
   const r=catalog.records.find(r=>r.name===name),path='catalog/natural-world-grid/'+name+'.bin.zlib';
   if(!r||r.path!==path||r.width!==2143||r.height!==2143||r.channels!==channels||r.bytes!==2143**2*channels||!/^[a-f0-9]{64}$/.test(r.sha256)||!/^[a-f0-9]{64}$/.test(r.packedSha256))throw Error('Ham katman kimliği');
-  let d=await(await request('/contents/'+path)).json();if(!d.content){if(!/^[a-f0-9]{40}$/.test(d.sha||''))throw Error('Blob kimliği');d=await(await request('/git/blobs/'+d.sha)).json()}
+  const key=name+':'+r.sha256;let task=state.rasters.get(key);if(!task){task=(async()=>{let d=await(await request('/contents/'+path)).json();if(!d.content){if(!/^[a-f0-9]{40}$/.test(d.sha||''))throw Error('Blob kimliği');d=await(await request('/git/blobs/'+d.sha)).json()}
   if(d.encoding!=='base64'||typeof d.content!=='string'||d.content.length>8*1024*1024)throw Error('Ham katman boyutu');
   const packed=Uint8Array.from(atob(d.content.replace(/\s/g,'')),c=>c.charCodeAt(0));if(await sha(packed)!==r.packedSha256)throw Error('Paket SHA');
   const raw=new Uint8Array(r.bytes);let offset=0;const reader=new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
   try{for(;;){const {value,done}=await reader.read();if(done)break;if(offset+value.length>raw.length)throw Error('Açılmış boyut sınırı');raw.set(value,offset);offset+=value.length}}finally{await reader.cancel().catch(()=>{})}
   if(offset!==raw.length||await sha(raw)!==r.sha256)throw Error('Ham SHA');
-  return {...cropWindow(raw,2143,2143,channels,x-1,y-1),sourceSha256:r.sha256};
+  return raw})();state.rasters.set(key,task)}let raw;try{raw=await task}catch(e){if(state.rasters.get(key)===task)state.rasters.delete(key);throw e}return {...cropWindow(raw,2143,2143,channels,x-1,y-1),sourceSha256:r.sha256};
  };
  const ground=await load('map_mountain_data',2),sample=chooseCandidates(ground,bindings.records),records=[];
  for(const name of ['map_river_data_0','map_road_data','map_region_data']){const r=await load(name,1);records.push({name,sourceSha256:r.sourceSha256,codes:r.codes})}
