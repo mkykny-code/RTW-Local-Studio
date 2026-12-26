@@ -78,3 +78,10 @@ test('real catalog: each placement resolves to its unique model and all material
   assert.equal(found.model.meshHash,placement.meshHash);
  }
 });
+
+test('failed geometry HTTP response is rejected before decoding',async()=>{
+ const {loadRegionalFacade}=await import('./regional-facade.mjs');
+ const index={placements:[placement],models:[{...model,uv:{path:'catalog/uv-preview/35156c01.glb',sha256:'a'.repeat(64)},slots:[]}]};
+ const request=async path=>path.endsWith('regional-facade-index.json')?{ok:true,json:async()=>index}:{ok:false,status:503,json:async()=>{throw Error('unexpected decode')}};
+ await assert.rejects(loadRegionalFacade(request,[9,9]),/Kale dosyası HTTP 503/);
+});
