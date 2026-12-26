@@ -78,3 +78,13 @@ export async function openFacadeRGBA(host,glb,images,label,terrain=null){
   return {dispose(){resize.disconnect();controls.dispose();ground?.geometry.dispose();for(const o of meshes)o.geometry.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();checker.dispose();checkmat.dispose();renderer.dispose();host.replaceChildren()}};
  }catch(e){resize?.disconnect();controls?.dispose();ground?.geometry.dispose();for(const o of meshes)o.geometry.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();checker?.dispose();checkmat?.dispose();renderer.dispose();throw e}
 }
+
+export async function openCombinedMountain(host,glb,label){
+ const renderer=new THREE.WebGLRenderer({antialias:true});let root,controls,resize;
+ const dispose=()=>{resize?.disconnect();controls?.dispose();const seen=new Set();root?.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of [].concat(o.material)){if(seen.has(m))continue;seen.add(m);m.map?.dispose();m.dispose()}}});renderer.dispose();host.replaceChildren()};
+ try{root=(await new GLTFLoader().parseAsync(glb,'')).scene;root.traverse(o=>{if(o.isMesh){if(!o.geometry.attributes.uv||!o.material.map)throw Error('Dağ UV veya kaplama eksik');o.geometry.computeVertexNormals()}});
+ const b=new THREE.Box3().setFromObject(root),size=b.getSize(new THREE.Vector3()),scale=4/Math.max(size.x,size.y,size.z);if(!Number.isFinite(scale))throw Error('Dağ boyutu');root.scale.setScalar(scale);root.position.copy(b.getCenter(new THREE.Vector3()).multiplyScalar(-scale));
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x182622);scene.add(root,new THREE.HemisphereLight(0xffffff,0x747b6a,2));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(5,8,6);scene.add(sun);
+ const camera=new THREE.PerspectiveCamera(45,1,.01,100);camera.position.set(5,4,6);controls=new OrbitControls(camera,renderer.domElement);controls.update();const note=document.createElement('p');note.textContent=label+' | RGB kenar adayı; UV yönü ve fiziksel ölçek doğrulanmadı.';host.replaceChildren(note,renderer.domElement);renderer.domElement.style.cssText='width:100%;display:block;touch-action:none';renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));const draw=()=>renderer.render(scene,camera);controls.addEventListener('change',draw);const fit=()=>{const w=Math.max(280,host.clientWidth);renderer.setSize(w,420);camera.aspect=w/420;camera.updateProjectionMatrix();draw()};fit();resize=new ResizeObserver(fit);resize.observe(host);note.textContent+=' | GL hata kodu: '+renderer.getContext().getError();return {dispose}
+ }catch(e){dispose();throw e}
+}
