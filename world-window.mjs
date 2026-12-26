@@ -23,7 +23,7 @@ export async function loadRegionWindow(request,x,y){
  const load=async(name,channels)=>{
   const r=catalog.records.find(r=>r.name===name),path='catalog/natural-world-grid/'+name+'.bin.zlib';
   if(!r||r.path!==path||r.width!==2143||r.height!==2143||r.channels!==channels||r.bytes!==2143**2*channels||!/^[a-f0-9]{64}$/.test(r.sha256)||!/^[a-f0-9]{64}$/.test(r.packedSha256))throw Error('Ham katman kimliği');
-  const key=name+':'+r.sha256;let task=state.rasters.get(key);if(!task){task=(async()=>{let d=await(await request('/contents/'+path)).json();if(!d.content){if(!/^[a-f0-9]{40}$/.test(d.sha||''))throw Error('Blob kimliği');d=await(await request('/git/blobs/'+d.sha)).json()}
+  const key=name+':'+r.sha256;let task=state.rasters.get(key);if(!task){task=(async()=>{let resp=await request('/contents/'+path);if(!resp.ok)throw Error('Harita katmanı HTTP '+resp.status);let d=await resp.json();if(!d.content){if(!/^[a-f0-9]{40}$/.test(d.sha||''))throw Error('Blob kimliği');let respBlob=await request('/git/blobs/'+d.sha);if(!respBlob.ok)throw Error('Harita katmanı HTTP '+respBlob.status);d=await respBlob.json();}
   if(d.encoding!=='base64'||typeof d.content!=='string'||d.content.length>8*1024*1024)throw Error('Ham katman boyutu');
   const packed=Uint8Array.from(atob(d.content.replace(/\s/g,'')),c=>c.charCodeAt(0));if(await sha(packed)!==r.packedSha256)throw Error('Paket SHA');
   const raw=new Uint8Array(r.bytes);let offset=0;const reader=new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
