@@ -1,3 +1,4 @@
+import {createCityGame} from './city-game.mjs?v=1';
 // Only exact client bytes; no generated terrain or guessed coordinates.
 export async function openNativeMap({host,jobRequest,layers,markers=[],initialHash='fb44ccfa'}){
  const n=2143,valid=layers.filter(x=>/^catalog\/scripts\/map-[a-f0-9]{8}-\d+\.bin\.zlib$/.test(x.previewPath||'')&&x.squareLayouts?.some(s=>s.width===n&&[1,2].includes(s.channels)&&x.bytes===n*n*s.channels)&&/^[a-f0-9]{64}$/.test(x.sha256));
@@ -13,6 +14,11 @@ export async function openNativeMap({host,jobRequest,layers,markers=[],initialHa
  if(valid.some(x=>x.hash===initialHash))select.value=initialHash;
  channel.add(new Option('İlk veri baytı','0'));channel.add(new Option('İkinci veri baytı','1'));
  host.append(select,channel,load,zoom,reset,city,goto,canvas,inspect);goto.disabled=!cities.length;
+ const game=createCityGame(cities),gamePanel=el('section'),gameStats=el('p'),gameMessage=el('p'),claim=el('button','Şehri yönet'),upgrade=el('button','Seviye yükselt'),recruit=el('button','10 asker eğit'),advance=el('button','Sonraki tur');
+ gamePanel.append(el('h3','Şehir yönetimi • Yerel prototip'),el('p','Deneysel kurallar; orijinal oyun ekonomisi değildir. Sayfa yenilenince sıfırlanır.'),gameStats,claim,upgrade,recruit,advance,gameMessage);host.append(gamePanel);
+ function refreshGame(){const m=cities.find(c=>String(c.wid)===city.value),s=game.state(city.value),c=s.city;gameStats.textContent=(m?.nameTR||m?.nameEN||m?.wid||'Şehir seç')+' | Tur '+s.turn+' | Yönetilen '+s.owned+(c?' | Seviye '+c.level+' | Odun '+c.wood+' | Taş '+c.stone+' | Gıda '+c.food+' | Asker '+c.troops:' | Yönetilmiyor');claim.disabled=!m||!!c;upgrade.disabled=!c||c.level>=10||c.wood<40*c.level||c.stone<40*c.level;recruit.disabled=!c||c.food<30||c.troops>=10000;advance.disabled=!s.owned;}
+ city.addEventListener('change',()=>{gameMessage.textContent='';refreshGame()});claim.onclick=()=>{gameMessage.textContent=game.claim(city.value)?'Şehir yönetimi başladı.':'İşlem yapılamadı.';refreshGame()};upgrade.onclick=()=>{gameMessage.textContent=game.upgrade(city.value)?'Şehir yükseltildi.':'Yetersiz kaynak veya seviye sınırı.';refreshGame()};recruit.onclick=()=>{gameMessage.textContent=game.recruit(city.value)?'10 asker eğitildi.':'İşlem yapılamadı.';refreshGame()};advance.onclick=()=>{game.advance();gameMessage.textContent='Kaynak üretimi tamamlandı.';refreshGame()};refreshGame();
+
  const ctx=canvas.getContext('2d',{alpha:false}),bitmap=el('canvas');bitmap.width=bitmap.height=n;const bc=bitmap.getContext('2d',{alpha:false});
  let active=null,bytes=null,channels=1,x=n/2,y=n/2,span=n,serial=0,drag=null,overlay='cities';
  const palette=[[57,91,61],[99,131,77],[65,116,159],[140,141,139],[155,128,75],[108,137,100],[176,165,117],[69,78,86]];
@@ -55,7 +61,7 @@ export async function openNativeMap({host,jobRequest,layers,markers=[],initialHa
   }catch(e){note.textContent='Harita yüklenemedi: '+e.message}finally{load.disabled=false}
  }
  load.onclick=loadLayer;select.onchange=loadLayer;channel.onchange=()=>{if(bytes)raster()};zoom.oninput=scheduleDraw;
- reset.onclick=()=>{x=y=n/2;zoom.value='0';draw()};goto.onclick=()=>{const m=cities.find(v=>String(v.wid)===city.value);if(!m)return;x=m.x-1;y=m.y-1;zoom.value='4';draw();inspect.textContent=(m.nameTR||m.nameEN||m.wid)+' | X '+m.x+' Y '+m.y+' | görünüm '+m.facade};
+ reset.onclick=()=>{x=y=n/2;zoom.value='0';draw()};goto.onclick=()=>{const m=cities.find(v=>String(v.wid)===city.value);if(!m)return;x=m.x-1;y=m.y-1;zoom.value='4';draw();inspect.textContent=(m.nameTR||m.nameEN||m.wid)+' | X '+m.x+' Y '+m.y+' | görünüm '+m.facade;refreshGame()};
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,cx:x,cy:y}};
  canvas.onpointermove=e=>{if(!drag)return;const r=canvas.getBoundingClientRect();x=drag.cx-(e.clientX-drag.x)*span/r.width;y=drag.cy-(e.clientY-drag.y)*span/r.height;scheduleDraw()};
  canvas.onpointerup=e=>{if(!drag)return;const r=canvas.getBoundingClientRect();if(bytes&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5){const xx=Math.floor(x-span/2+(e.clientX-r.left)*span/r.width),yy=Math.floor(y-span/2+(e.clientY-r.top)*span/r.height);if(xx>=0&&xx<n&&yy>=0&&yy<n){const p=(xx*n+yy)*channels;inspect.textContent='X '+(xx+1)+' / Y '+(yy+1)+' | WID '+((xx+1)*10000+yy+1)+' | Ham değer '+Array.from(bytes.subarray(p,p+channels)).join(' / ')}}drag=null};
