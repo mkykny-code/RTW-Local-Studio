@@ -8,7 +8,7 @@ function classify(path){const p=path.toLowerCase();if(/\.(npk|zip|apk|obb)$/.tes
 const db=await new Promise((ok,no)=>{const r=indexedDB.open('rtw-library',1);r.onupgradeneeded=()=>r.result.createObjectStore('data');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 function store(value){return new Promise((ok,no)=>{const t=db.transaction('data','readwrite');t.objectStore('data').put(value,'inventory');t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 records=await new Promise((ok,no)=>{const r=db.transaction('data').objectStore('data').get('inventory');r.onsuccess=()=>ok(r.result||[]);r.onerror=()=>no(r.error)});
-function filtered(){const q=$('q').value.toLowerCase();return records.filter(r=>(category==='Tümü'||r.category===category)&&[r.path,r.cityName||'',...(r.pathCandidates||[])].some(x=>String(x).toLowerCase().includes(q)))}
+function filtered(){const q=$('q').value.toLowerCase();return records.filter(r=>(category==='Tümü'||r.category===category)&&[r.path,r.hash||'',r.cityName||'',...(r.pathCandidates||[])].some(x=>String(x).toLowerCase().includes(q)))}
 function render(){const counts={};for(const r of records)counts[r.category]=(counts[r.category]||0)+1;$('tabs').replaceChildren();for(const c of cats){const b=document.createElement('button');b.textContent=c+' ('+(c==='Tümü'?records.length:counts[c]||0)+')';b.disabled=c===category;b.onclick=()=>{category=c;limit=100;render()};$('tabs').append(b)}const f=filtered();$('rows').replaceChildren();for(const r of f.slice(0,limit)){const a=document.createElement('article');a.textContent=r.path+' | '+r.size+' B | '+r.category+' | '+r.source; if(r.kind){const detail=document.createElement('small');detail.style.display='block';detail.textContent=r.kind+' | '+r.classification+' | '+(r.evidence||'');a.append(detail)}if(r.geometry){const meta=document.createElement('small');meta.style.display='block';meta.textContent=(r.cityName||'')+' | '+r.vertices+' köşe / '+r.triangles+' üçgen | GLB geometri; UV ve kaplama doğrulanmadı';a.append(meta)}if(r.pathCandidates?.length||r.referenceLinks?.length){const info=document.createElement('small');info.style.display='block';info.textContent=(r.pathCandidates||[]).join(' | ')+' / '+(r.referenceLinks?.length||0)+' referans bağı adayı';a.append(info)}if(r.glbZip&&r.extractionRelease){const g=document.createElement('a');g.textContent=' GLB paketi ';g.href='https://github.com/mkykny-code/RTW-Asset-Vault/releases/download/'+encodeURIComponent(r.extractionRelease)+'/'+encodeURIComponent(r.glbZip);g.target='_blank';g.rel='noopener noreferrer';a.append(g)}if(r.glbPath&&r.glbSha256){const btn=document.createElement('button');btn.textContent='3B önizleme';btn.onclick=()=>openPreview(r,btn);a.append(btn)}if(r.rawPath&&r.sha256&&['PNG','KTX','RIFF','OGG'].includes(r.type)){const btn=document.createElement('button');btn.textContent='Orijinal kaynak önizleme';btn.onclick=()=>openRawPreview(r,btn,a);a.append(btn)}if(r.rawZip&&r.extractionRelease){const link=document.createElement('a');link.textContent=' Özel kaynak paketi';link.href='https://github.com/mkykny-code/RTW-Asset-Vault/releases/download/'+encodeURIComponent(r.extractionRelease)+'/'+encodeURIComponent(r.rawZip);link.target='_blank';link.rel='noopener noreferrer';a.append(link)}$('rows').append(a)}$('more').hidden=f.length<=limit}
 async function scanFiles(files){if(busy)return;busy=true;stop=false;try{for(const file of files){if(stop)break;$('status').textContent=file.name+' taranıyor';try{const entries=/\.(apk|zip|obb)$/i.test(file.name)?await directory(file):[{path:file.name,size:file.size}];const source=file.name+' | '+file.size+' | '+file.lastModified;records=records.filter(r=>r.source!==source);for(const e of entries)records.push({source,path:e.path,size:e.size,crc32:e.checksum??null,category:classify(e.path),classification:'candidate'});let errors=[];for(const e of entries){if(stop)break;if(!/\.npk$/i.test(e.path))continue;try{$('status').textContent=e.path+' iç dizini taranıyor';const blob=e.at===undefined?file:await archiveBlob(file,e);for(const row of await npkIndex(blob,e.path,source))records.push(row)}catch(err){errors.push(e.path+': '+err.message)}}await store(records);render();$('status').textContent=records.length+' kayıt cihazda saklandı. '+(errors.length?'Atlanan paketler: '+errors.join('; '):'NPK dizin hatası yok')}catch(e){$('status').textContent=file.name+': '+e.message}}}finally{busy=false}}
 $('scan').onclick=()=>scanFiles($('files').files);
@@ -157,16 +157,18 @@ const commandAliases={
  'aktar':'extractImport','sonuçları aktar':'extractImport','eşleştir':'refineRun','referansları eşleştir':'refineRun','keşfet':'mapRun','keşif durumu':'mapStatus','keşfi aktar':'mapImport','kaynakları çıkar':'extractRun','çıkarma durumu':'extractStatus',
  'depo':'vaultList','indeksler':'vaultIndexes','yerel tarama':'scan','yerel durdur':'stop','listeyi kaydet':'save','listeyi kopyala':'copy'
 };
-const reportCommands=['engeller','ai raporu','denemeler','testler','test sonuçları','kalan modeller','yeni modeller','paketler','dünya raporu','kaplama durumu','iskelet durumu','oyun durumu','tam rapor'];
+const reportCommands=['engeller','ai raporu','denemeler','testler','test sonuçları','test durumu','kalan modeller','yeni modeller','paketler','dünya raporu','kaplama durumu','iskelet durumu','oyun durumu','tam rapor'];
 $('commandRun').onclick=()=>{
  const q=$('assetCommand').value.trim().toLocaleLowerCase('tr-TR');
  if(['yardım','komutlar','help'].includes(q)){
-  $('commandNote').textContent='BAŞLATMA / KONTROL: çöz, otonom devam, durum, otonom durdur. RAPOR: '+reportCommands.join(', ')+'. KAYNAKLAR: '+Object.keys(commandAliases).join(', ')+'. KATEGORİLER: tümü, şehirler, askerler, komutanlar, ekipmanlar, binalar, animasyonlar, sesler, kaplamalar, modeller, bilinmeyenler, oyun verileri. ARAMA: ara <isim veya hash>. Henüz çözümleyicisi olmayan aşamalar yalnızca durum raporu verir.';return
+  $('commandNote').textContent='BAŞLATMA / KONTROL: çöz, otonom devam, durum, otonom durdur, test et. RAPOR: '+reportCommands.join(', ')+'. KAYNAKLAR: '+Object.keys(commandAliases).join(', ')+'. KATEGORİLER: tümü, şehirler, askerler, komutanlar, ekipmanlar, binalar, animasyonlar, sesler, kaplamalar, modeller, bilinmeyenler, oyun verileri. ARAMA: ara <isim veya hash>. Henüz çözümleyicisi olmayan aşamalar yalnızca durum raporu verir.';return
  }
  if(['otonom durdur','görevi durdur','iptal'].includes(q)){cancelMaster();return}
+ if(['test et','testleri çalıştır'].includes(q)){runQuickTests();return}
  if(reportCommands.includes(q)){autonomousReport(q);return}
- if(commandAliases[q]){$('commandNote').textContent='Komut: '+q;$(commandAliases[q]).click();return}
+ if(Object.hasOwn(commandAliases,q)){$('commandNote').textContent='Komut: '+q;$(commandAliases[q]).click();return}
  if(q.startsWith('ara ')){$('q').value=q.slice(4);category='Tümü';limit=100;render();$('commandNote').textContent='Arama: '+q.slice(4);return}
+ if(['kaleler','kale','kaleleri göster'].includes(q)){category='Şehirler';$('q').value='';limit=100;render();$('commandNote').textContent='Şehir ve kale kaynakları';return}
  if(q==='tümü'){$('q').value='';category='Tümü';limit=100;render();return}
  const pairs=[['şehir','Şehirler'],['asker','Askerler'],['komutan','Komutanlar'],['ekipman','Ekipmanlar'],['harita','Harita'],['bina','Binalar'],['animasyon','Animasyonlar'],['ses','Sesler'],['kaplama','Kaplamalar'],['model','Modeller'],['bilinmeyen','Bilinmeyenler'],['oyun veri','Oyun verileri']];
  if(/(referans|eşleştir|derin).*(çöz|doğrula|eşleştir|çalıştır)/.test(q)){$('refineRun').click();return}
@@ -208,10 +210,23 @@ async function cancelMaster(){
  await jobRequest('/actions/runs/'+r.id+'/cancel',{method:'POST'});host.textContent='İptal isteği kabul edildi #'+r.id;masterTimer=setTimeout(masterRefresh,15000)
  }catch(e){host.textContent=e.message}
 }
+async function quickTestStatus(){
+ const d=await(await jobRequest('/actions/workflows/v4-tests.yml/runs?per_page=1')).json(),r=d.workflow_runs?.[0];
+ return r?'V4 hızlı test #'+r.id+' | '+r.status+' '+(r.conclusion||''):'Henüz hızlı test yok'
+}
+async function runQuickTests(){
+ const host=$('masterReport');
+ try{const d=await(await jobRequest('/actions/workflows/v4-tests.yml/runs?per_page=1')).json(),r=d.workflow_runs?.[0];
+ if(r&&r.status!=='completed'){host.textContent=await quickTestStatus();return}
+ await jobRequest('/actions/workflows/v4-tests.yml/dispatches',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:'main'})});
+ host.textContent='Bağımsız test isteği kabul edildi. Test durumu komutuyla sonucu sorgula.'
+ }catch(e){host.textContent=e.message}
+}
 async function autonomousReport(q){
  clearTimeout(masterTimer);
  const host=$('masterReport');
  try{const a=await masterJSON('autonomous');let lines=['V'+(a.version||3)+' raporu #'+a.runId];
+ if(q==='test durumu'){host.textContent=await quickTestStatus();return}
  if(q==='engeller')lines.push(...(a.engels||[]));
  else if(q==='ai raporu')lines.push(JSON.stringify(a.ai||[],null,2));
  else if(q==='denemeler')lines.push(JSON.stringify(a.attempts||[],null,2));
