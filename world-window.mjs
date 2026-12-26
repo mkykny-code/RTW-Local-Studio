@@ -43,3 +43,9 @@ export function nextRegion(origin,dx,dy){
  const x=clamp(origin[0]+1+dx*11),y=clamp(origin[1]+1+dy*11);
  return x===origin[0]+1&&y===origin[1]+1?null:{x,y};
 }
+
+export function overviewTargetToRegion(x,z){
+ if(!Number.isFinite(x)||!Number.isFinite(z))throw Error('Dünya kamera hedefi');
+ const coord=v=>Math.max(12,Math.min(2132,Math.round((v+50)*2143/100+.5)));
+ return {x:coord(x),y:coord(z)};
+}
