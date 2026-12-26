@@ -44,11 +44,15 @@ for(const [name,at] of [['x-major',(x,y)=>x*n+y],['y-major',(x,y)=>y*n+x]]){cons
 const X=axis['x-major'],Y=axis['y-major'];check('dağ/nehir/yol rasterleri x-major',cities.length===86&&!X.cityOnMountain&&!X.cityOnRiver&&!X.cityOnRoad&&X.resourceOnRiver*100<Y.resourceOnRiver,axis);
 
 // 4. Dokunun sol yarısı renk, sağ yarısı normal haritası; komşu parçaların kenarları birleşmeli.
-let images=0,normal=0,seam=0,seams=0,shuffled=0;
+// Kalan yedi dönüş/ayna diziliminin her biri aynı kenarlarla ölçülür; kayıtlı sıra açık farkla en iyi olmalı.
+const orders={'sütun+n·satır':(c,r)=>[c,r],'x ayna':(c,r,m)=>[m-c,r],'y ayna':(c,r,m)=>[c,m-r],'180°':(c,r,m)=>[m-c,m-r],'devrik':(c,r)=>[r,c],'90°':(c,r,m)=>[r,m-c],'270°':(c,r,m)=>[m-r,c],'ters devrik':(c,r,m)=>[m-r,m-c]},cost=Object.fromEntries(Object.keys(orders).map(k=>[k,0]));
+let images=0,normal=0,seams=0;
 for(const g of variantIndex.values()){const im=new Map();for(const [v,r] of g.pieces){const f=readFileSync(join(root,r.path));if(sha(f)!==r.sha256)throw Error('PNG SHA '+r.id);const p=decodePng(f);im.set(v,p);images++;let m=[0,0,0],c=0;for(let y=0;y<256;y+=8)for(let x=256;x<512;x+=8){for(let k=0;k<3;k++)m[k]+=p.data[(y*512+x)*4+k];c++}normal+=m[2]/c>150&&m[2]>m[0]*1.2&&m[2]>m[1]*1.2}
  const diff=(a,b,down)=>{let s=0;for(let k=0;k<256;k+=2)for(let c=0;c<3;c++)s+=Math.abs(a.data[(down?255*512+k:k*512+255)*4+c]-b.data[(down?k:k*512)*4+c]);return s/384};
- for(let r=0;r<g.n&&g.n>1;r++)for(let c=0;c<g.n;c++){const a=im.get(1+c+g.n*r);if(c+1<g.n){seam+=diff(a,im.get(2+c+g.n*r));shuffled+=diff(a,im.get(1+r+g.n*(c+1)));seams++}if(r+1<g.n){seam+=diff(a,im.get(1+c+g.n*(r+1)),true);shuffled+=diff(a,im.get(1+(r+1)+g.n*c),true);seams++}}}
-check('doku yarıları ve dikişler',images===496&&normal===images&&seam*2<shuffled,{images,rightHalfIsNormalMap:normal,seamDifference:+(seam/seams).toFixed(2),wrongOrderDifference:+(shuffled/seams).toFixed(2)});
+ for(let r=0;r<g.n;r++)for(let c=0;c<g.n;c++)for(const down of [false,true]){if((down?r:c)+1>=g.n)continue;seams++;
+  for(const k in orders){const at=(x,y)=>{const [u,v]=orders[k](x,y,g.n-1);return im.get(1+u+g.n*v)};cost[k]+=diff(at(c,r),at(c+!down,r+down),down)}}}
+const ranked=Object.entries(cost).map(([k,v])=>[k,+(v/seams).toFixed(2)]).sort((a,b)=>a[1]-b[1]);
+check('doku yarıları ve dikişler',images===496&&normal===images&&ranked[0][0]==='sütun+n·satır'&&ranked[0][1]*2<ranked[1][1],{images,rightHalfIsNormalMap:normal,seams,ortalamaFark:Object.fromEntries(ranked)});
 
 if(process.argv.includes('--json'))console.log(JSON.stringify(checks,null,2));else for(const c of checks)console.log((c.ok?'GEÇTİ ':'KALDI ')+c.name+'\n   '+JSON.stringify(c.detail));
 if(checks.some(c=>!c.ok))process.exitCode=1;

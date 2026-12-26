@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {FACADE_BINDINGS,bindFacade} from './facade-bindings.mjs';
+import {loadRegionalFacade} from './regional-facade.mjs';
+const bytes=Buffer.from('fixture'),sha256=createHash('sha256').update(bytes).digest('hex'),uv={path:'catalog/uv-preview/9bf15270.glb',sha256};
+const model={facade:55005,meshHash:'9bf15270',uv,slots:[]},tex=hash=>({facade:55005,hash,width:4,height:4,path:'catalog/rgba-preview/'+hash+'.png',sha256});
+const review=()=>({models:[{facade:55005,meshHash:'9bf15270',uv,primitives:[{},{}],textures:[tex('cd3caf10'),tex('268c8fca'),tex('f05c68a1')]}]});
+test('nine cities are bound with explicit evidence and no duplicate textures',()=>{assert.equal(FACADE_BINDINGS.size,9);for(const s of FACADE_BINDINGS.values()){assert.equal(new Set(s.map(x=>x.textureHash)).size,s.length);for(const x of s){assert.match(x.textureHash,/^[a-f0-9]{8}$/);assert.ok(['seam','elimination','visual'].includes(x.evidence))}}});
+test('binding needs matching geometry, surface count and textures',()=>{assert.deepEqual(bindFacade(model,review()).slots.map(s=>s.texture.hash),['268c8fca','cd3caf10']);for(const f of [r=>r.models[0].uv={sha256:'x'},r=>r.models[0].primitives.pop(),r=>r.models[0].textures.shift(),r=>r.models=[]]){const r=review();f(r);assert.equal(bindFacade(model,r),model)}const done={...model,slots:[{}]};assert.equal(bindFacade(done,review()),done)});
+const load=(reviewReply)=>{const calls=[];const request=async p=>{calls.push(p);if(p.endsWith('regional-facade-index.json'))return {ok:true,json:async()=>({placements:[{x:10,y:10,wid:1,facade:55005,meshHash:'9bf15270'}],models:[model]})};if(p.endsWith('facade-unresolved-review.json'))return reviewReply();return {ok:true,json:async()=>({encoding:'base64',content:bytes.toString('base64')})}};return loadRegionalFacade(request,[9,9]).then(r=>({r,calls}))};
+test('loader applies the binding and verifies every texture',async()=>{const {r}=await load(()=>({ok:true,json:async()=>review()}));assert.deepEqual(r.slots.map(s=>s.primitive),[0,1])});
+test('missing review catalogue keeps verified grey geometry',async()=>{const {r}=await load(()=>({ok:false,status:404}));assert.equal(r.slots.length,0);assert.ok(r.glb)});
