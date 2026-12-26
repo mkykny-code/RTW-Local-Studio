@@ -77,7 +77,7 @@ Aynı varsayımla önceden üretilmiş `mountain-scene-*.json` örnek sahneleri 
 
 **Sınır.** 55002, 55006 ve 34011'in gim sınır kutuları bugünkü geometriden eskidir. 55006 ve 34011'de yüzey sırası dikiş ölçümüyle ayrıca doğrulandı; 55002 tek yüzeylidir.
 
-**Alfa.** Malzemede iki kip var: `TransparentMode 1` (AlphaRef 0, 18 yüzey) opak çizilir; `3` için eşik `AlphaRef/255`. Eski sabit 0,5 eşiği opak yüzeylerin görünen alanını siliyordu: Weathertop %30, Barad-dûr kayalığı %28, Minas Morgul %22. Kip 3'ün motor içi karışım kuralı native koddadır, çözülmedi.
+**Alfa.** Malzemede iki kip var: `TransparentMode 1` (AlphaRef 0, 18 yüzey) opak çizilir; `3` için eşik `AlphaRef/255`. Eski sabit 0,5 eşiği opak yüzeylerin görünen alanını siliyordu: Weathertop %30, Barad-dûr kayalığı %28, Minas Morgul %22. Kip 3 yalın alfa testidir, karışım değildir: native liste `UNSET 0, OPAQUE 1, ALPHA 2, ALPHA_TEST 3, ALPHA+Z 4, ADD 5, ALPHA+Z+TEST 6` (libclient 0x12a6000) [S]. Gölgelendirici `res_building_nolight` ışık hesabı yapmaz: renk = doku × ışık haritası.
 
 **Mount Doom (99021).** Özgün malzemede Tex0 boş dizedir: kutunun dokusu yoktur. Dağ aşağıdaki arazidir.
 
@@ -93,7 +93,35 @@ Kod: `mount-doom.mjs`. Denetim: `tools/audit-mount-doom.mjs`. Kaynak: `map3d_lan
 | Alfa | 64×64; küçük kopyası 17×17 | dış kenarda 0 |
 | Alfa 57 | Arşivde sıkıştırılmış (bayrak 1) duruyor; zlib ile açılınca geçerli 64×64 PNG | Vault kataloğunda eksik; görüntüleyici aynı parçanın küçük alfasını kullanır (öteki 80 parçada ortalama fark 12,8/255) |
 
-Açık: ağırlık haritası (`weight_mini`) ve yüksekliğin çevre araziyle karışımı native koddadır. Dağın dumanı `huoshan01.sfx` çizilmiyor.
+**`weight_mini` karışımı.** Kod `landscape-blend.mjs`. Dağ MODIFY işlemiyle yazılır; `n` parçanın, `h` altındaki arazinin yüksekliği, `w` ağırlık (0–255 → 0–1):
+
+```
+FUSE 1     h·n < 0 ? h+n : mutlak değeri büyük olan
+BIAS 2     h + n
+ASSIGN 3   n
+FILTER 4   h·n < 0 ? n·k + h·(1−k), k = (min(|h|/|n|,1) − 1)² : mutlak değeri büyük olan
+MODIFY 5   n·w + h·(1−w)
+```
+
+Beş işlem, `libclient.so` içindeki özgün arm64 kodunu yorumlayan bir araçla karşılaştırıldı: 4.455 nokta, 0 bit fark [Ö]. Uygulanınca dağın 21.025 noktasından 8.449'u değişti, en çok 51,1 birim. Açık: kenarı karışık dörtgenlerin alfa yolu (0xeaa6fc) çözülmedi.
+
+### Hüküm Dağı dumanı
+
+Kod: `volcano-effect.mjs`. Kaynak: `huoshan01.sfx`, ona bağlı 12 model, okunabilir `flow_water_mask_96` gölgelendirici kaynağı.
+
+| Konu | Bulgu |
+|---|---|
+| Kalite | Düşük 5, orta 10, yüksek 15 katman; `RenderLevel` 0 / 2 / 4 |
+| Kıvılcım parçacığı | Özgün dosyada `FxIgnore` ile **kapalı**; oyunda çizilmez. Eklenmedi |
+| Birebir çizilen | 10 katman: renk, bozulma, kenar yumuşatma, maske ve toplamalı lav ışığı |
+| Çizilmeyen | 3 katman: `uvmapnew_nx` yalnız derlenmiş, kaynağı arşivde yok. 2 parıltı: karışım kipi 2 ve 7'nin karşılığı bulunmadı |
+| UV kayması | saat · işaret / süre; saat hızla ilerler, süre dolunca kalanla başa döner (0x12e9bf4, 0x14d766c) |
+
+Çıkarım, kanıt değil: saat birimi milisaniye, gölgelendirici zamanı saniye. Gerçek Chrome'da üç durum hatasız çizildi. Renk ve hız çalışan oyunla karşılaştırılmadı.
+
+### ASTC çözücü
+
+Özgün dokular ASTC'dir ve çoğu masaüstü tarayıcı bunu açmaz. `astc-decode.mjs` aynı dokuyu yazılımda çözer. Vault'taki 67 `astcenc` çıktısıyla karşılaştırıldı: 141,6 milyon piksel, 0 fark [Ö]. 2048×1024 civarı bir doku ortalama 0,37 sn sürer; ana iş parçacığında değil, Worker içinde çalıştırılmalıdır. ASTC destekleyen cihazda donanım yolu kullanılır.
 
 ### Şehir yeri ve boyutu
 
@@ -133,6 +161,20 @@ Docker yoksa çalıştırma yapılmaz.
 
 **Herkese açık depolar.** `node scripts/audit-exposure.mjs <depo>` tüm geçmişi tarar. 26 Aralık 2026: yalnız RTW `integration/aider-pilot` dalında iki dosya, toplam yaklaşık 1 KB ham bytecode (`integration/team/source-evidence.json`, `v65-consensus-evidence.json`). Silinmedi; karar kullanıcınındır.
 
+### Windows, WSL ve Docker
+
+`deploy/diagnose-docker.sh` ve `deploy/install-windows.ps1` bilinen hataları tanır, tek çözüm yazar, hiçbir şey kurmaz.
+
+| Sorun | Etki | Koruma |
+|---|---|---|
+| cgroup sürücüsü `none` veya `cpu` devredilmemiş | Docker sınır bayraklarını yok sayar; üretilen kod sınırsız çalışır | Kurulum durur |
+| Docker root yetkisiyle veya Docker Desktop ile çalışıyor | Kapsayıcıdan kaçış bilgisayarın tamamını açar | Kurulum durur |
+| Kullanıcı oturumu veya `linger` yok | Hizmet başlamaz ya da oturumla kapanır | Hata / uyarı |
+| 0x80370102, 0x8007019e, 0x800701bc ve 11 kural daha | WSL açılmaz | Koda göre çözüm; bilinmeyen kod için öneri uydurulmaz |
+| Yerleşik Administrator, WSL 1, `.wslconfig` tuzakları | Dağıtım görünmez veya Docker çalışmaz | Kurulumdan önce denetim |
+
+Karar işlevleri testli; WSL kurulumu gerçek bir bilgisayarda denenmedi.
+
 ### Uzun satırlar
 
 `splitSource` dosyayı kayıpsız parçalara böler; `chunkBatches` hiçbir parçayı atmadan 14.000 karakterlik gruplara dağıtır. Her öneri denemesi sıradaki grubu alır (V65: 1, V71: 8, V74: 8 grup). Modeller artık fark dosyası yerine tam bir kez eşleşmesi gereken `find/replace` düzenlemesi üretir; 28 KB'lık satır da değiştirilebilir.
@@ -150,6 +192,11 @@ node tools/audit-terrain.mjs ../vault --json   # ayrıntılı kanıt
 node tools/audit-facade-materials.mjs ../vault world3d_1.npk.part01.zip   # özgün malzeme bağı; zip Vault sürümünde
 node tools/match-facade-textures.mjs ../vault   # bağımsız çapraz denetim: dikiş sürekliliği
 node tools/audit-mount-doom.mjs ../vault        # Hüküm Dağı arazisi
+node tools/audit-landscape-blend.mjs libclient.so # yükseklik karışımı; llvm-objdump gerekir
+node tools/audit-astc-decode.mjs ../vault       # doku çözücü; ImageMagick gerekir
+node tools/pack-volcano-effect.mjs ../vault scenes3d.npk.part01.zip /tmp/duman.json   # çıktı yalnız Vault'a konur
+node tools/audit-economy.mjs ../vault           # bina, üretim, tüketim
+node tools/audit-battle-report.mjs ../vault     # rapor dili
 node tools/audit-config-variants.mjs ../vault   # _11 ve _9001 tabloları
 node tools/audit-game-rules.mjs ../vault        # saygı, yetenek, ekipman, bina kuralları
 node tools/list-unresolved-cities.mjs ../vault  # aday dokuların SHA-256 denetimi
@@ -166,7 +213,7 @@ RTW-Local-Studio içindeki `docs/oyun-algoritmalari.md` dosyasına taşındı.
 
 ## 7. Durum
 
-**Dalda, inceleme bekliyor:** arazi parçaları, eksen düzeltmesi, 34 modelin malzeme bağı, Hüküm Dağı arazisi, şehir ölçeği, savaş raporu okuyucusu, saydamlık, oyun kuralları, komutan paneli, kum havuzu, yerel sunucu.
+**Dalda, inceleme bekliyor:** arazi parçaları, eksen düzeltmesi, 34 modelin malzeme bağı, Hüküm Dağı arazisi, şehir ölçeği, yükseklik karışımı, volkan dumanı, ASTC çözücü, ekonomi kuralları, savaş raporu okuyucusu, saydamlık, oyun kuralları, komutan paneli, kum havuzu, yerel sunucu.
 
 **Doğrulanmadı:** Safari, iPhone, iPad; tam 3D sahne; canlı model çağrısı; `rade-execute.yml`; yerel kurulumun gerçek bilgisayarda çalışması; kuralların çalışan oyunla eşliği.
 

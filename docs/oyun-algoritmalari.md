@@ -12,7 +12,7 @@ Tablolar: `catalog/tables/table-<kimlik>.json`. Kod: `game-rules.mjs`. Denetim: 
 | Asker nitelikleri, kapasite, eğitim süresi | **Kodlandı** | `troop_tech\troop_tech_data.py`, `army\army_data_new.py`, `army\troop_data.py` | troop d41d7740 |
 | Irk etkileri | Etki kimlikleri biliniyor, uygulama sırası bilinmiyor | `skill\skill_util.py` | race fe752ab5, skill_effect 359ce4d4 |
 | Kaynak üretimi, altın toplama | **Kodlandı** | `user\user_res_data.py`, `city\tax_data.py` | res_output 54943319 |
-| Şehir geliştirme | **Kodlandı**: maliyet ve süre. Ön koşullar açık | `city\build_data.py` | build_level 47f05133, build 0e9adec8 |
+| Şehir geliştirme | **Kodlandı**: ön koşul, sıra, maliyet, süre, iptal iadesi (`economy-rules.mjs`) | `city\build_data.py` | build_level 47f05133, build 0e9adec8 |
 | Yürüyüş süresi, zindelik | **Kodlandı**; ordunun ham hızı sunucudan gelir | `army\army_data_new.py`, `army_operation\army_op_utils.py` | — |
 | Savaş turları, tetiklenme sırası, hasar | **İstemcide formül bulunmadı** | `report\report_parser.py`; olay dili çözüldü | skill_detail e9569cad |
 
@@ -49,6 +49,32 @@ Bu akış olay numaraları ve metinlerinden okundu; gerçek raporla sınanmadı.
 
 **Sonraki adım.** `auditReport` rapor içi aritmetiği denetler, `damageSamples` ölçüm satırlarını çıkarır. Önce tek soru sınanır: kayıp = hasar / tek asker canı mı? Formül, ayrılmış raporlarda ortalama hata %1'in altına inene kadar kabul edilmez. Gereken: ham rapor metni. Oyun ekranında görünmez; ağ kaydı veya sunucu yanıtı gerekir.
 
+**Rapor dili tamamlandı.** 149 alanlı olayın hepsinin alan sırası kodda; 194 + 92 özgün cümleyle karşılaştırıldı, 726 alanda 0 fark (`tools/audit-battle-report.mjs`). Okuyucu artık şunları da izler:
+
+- 44 yüzde değiştirici: verilen/alınan hasar ve iyileşme; kapsam etki, yetenek türü, saldırı türü, karakter, özel birlik, ırk, ekipman, rakip veya arazi.
+- Nitelik olayları (37, 38, 41, 42) değişimden **sonraki** değeri, 39–44 hasar aralığının öncesini ve sonrasını verir. Formül ölçümünde kullanılacak girdiler bunlardır.
+- Her hasar satırı, o anda bilinen nitelikleri ve değiştiricileri taşır. Bir yeteneğin hangi etkisinin söndüğü raporda belirsizse `certain: false` olur.
+- Komutanlar 0 ve 7 konumundadır. Eski okuyucu 0'ı reddediyordu; düzeltildi.
+
+Raporun yazmadığı: değiştiricilerin toplanarak mı çarpılarak mı birleştiği.
+
+## Ekonomi
+
+Kod `economy-rules.mjs`, denetim `tools/audit-economy.mjs`.
+
+```
+yükseltme   = ön koşul binaları + kaynak + sıra;   iptal iadesi %80
+kayıp       = ölü · eğitim maliyeti + yaralı · tedavi maliyeti
+toplama     = 1800 · (1 − komuta · %1) sn, en az 60
+komut puanı = en çok sınır;  saatlik hızla dolar (1000 birim = 1 puan)
+```
+
+- Üç yapılandırmada açık her fraksiyon bütün binaları tıkanmadan bitirebiliyor (312–318 adım).
+- Meclis 10 için 72 adım; tek sırada 228 saat.
+- Teknoloji ağacı kullanılmıyor: 196 teknolojinin 187'si 32 numaralı binayı ister, o bina hiçbir yapılandırmada yok.
+
+Sunucuda kalan: gerçek kaynak düşümü ve eş zamanlılık. İstemci yalnız gösterir ve ister.
+
 ## `_11` ve `_9001`
 
 Sezon değil, sunucunun girişte gönderdiği yapılandırma kimliğidir (`cfg_db_id`). Kod `config-variants.mjs`.
@@ -63,5 +89,5 @@ Tablonun o kimliğe özel kopyası yoksa taban tablo kullanılır. "On fraksiyon
 
 ## Sıradaki işler
 
-1. Bina ön koşulları ve teknoloji ağacı (tech 196 kayıt, tech_level d6a44a1a)
-2. Toplama süresi ve yaralı iyileştirme
+1. Ham savaş raporuyla kayıp = hasar / tek asker canı sınaması
+2. Irk etkilerinin uygulama sırası
