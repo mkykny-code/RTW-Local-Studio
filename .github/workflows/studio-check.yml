@@ -17,4 +17,5 @@ jobs:
           node --input-type=module --check < world-layers.js
           node --check world-window.mjs
           node --check regional-facade.mjs
-          node --test city-game.test.mjs world-window.test.mjs regional-facade.test.mjs
+          node --check battle-prototype.mjs
+          node --test battle-prototype.test.mjs city-game.test.mjs world-window.test.mjs regional-facade.test.mjs
