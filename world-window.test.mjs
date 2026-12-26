@@ -9,10 +9,12 @@ import {nextRegion} from './world-window.mjs';
 test('neighbor windows overlap and clamp at map edges',()=>{assert.deepEqual(nextRegion([100,100],1,0),{x:112,y:101});assert.deepEqual(nextRegion([15,15],-1,-1),{x:12,y:12});assert.equal(nextRegion([11,11],-1,0),null);assert.throws(()=>nextRegion([100,100],0,0))});
 
 import {overviewTargetToRegion} from './world-window.mjs';
-test('overview camera coordinates roundtrip and clamp at edges',()=>{for(const [x,y] of [[1463,1088],[1151,1331],[12,2132]])assert.deepEqual(overviewTargetToRegion((x-.5)/2143*100-50,(y-.5)/2143*100-50),{x,y});assert.deepEqual(overviewTargetToRegion(-50,50),{x:12,y:2132});assert.throws(()=>overviewTargetToRegion(NaN,0))});
+test('overview camera coordinates roundtrip and clamp at edges',()=>{for(const [x,y] of [[1463,1088],[1151,1331],[12,2132]])assert.deepEqual(overviewTargetToRegion((x-.5)/2143*100-50,50-(y-.5)/2143*100),{x,y});assert.deepEqual(overviewTargetToRegion(-50,-50),{x:12,y:2132});assert.throws(()=>overviewTargetToRegion(NaN,0))});
 
 import {panRegion,shiftCameraPose} from './world-window.mjs';
-test('drag recenters region and preserves camera offset at exact raster shift',()=>{const p=panRegion([1462,1087],6.4,-5.8);assert.deepEqual(p,{x:1469,y:1082,dx:6,dy:-6});assert.deepEqual(shiftCameraPose({position:[6,13,6],target:[6,0,-6]},p.dx,p.dy),{position:[0,13,12],target:[0,0,0]});assert.equal(panRegion([11,11],-8,-8),null);assert.deepEqual(panRegion([2129,2129],9,9),{x:2132,y:2132,dx:2,dy:2})});
+test('drag recenters region and preserves camera offset at exact raster shift',()=>{const p=panRegion([1462,1087],6.4,-5.8);assert.deepEqual(p,{x:1469,y:1094,dx:6,dy:6});assert.deepEqual(shiftCameraPose({position:[6,13,6],target:[6,0,-6]},p.dx,p.dy),{position:[0,13,12],target:[0,0,0]});assert.equal(panRegion([11,11],-8,8),null);assert.deepEqual(panRegion([2129,2129],9,-9),{x:2132,y:2132,dx:2,dy:2})});
 
 import {groundTextureTransform} from './world-window.mjs';
 test('overlapping regional windows produce same world UV modulo repeat',()=>{const fract=v=>v-Math.floor(v),sample=(x0,y0,x,z)=>{const t=groundTextureTransform(x0,y0);return [fract((x-x0+.5)/23*t.repeat[0]+t.offset[0]),fract((1-(z-y0+.5)/23)*t.repeat[1]+t.offset[1])]};for(const [x,z] of [[1462,1087],[1466,1090],[1459,1085]]){const a=sample(1451,1076,x,z),b=sample(1457,1082,x,z);for(let i=0;i<2;i++)assert.ok(Math.min(Math.abs(a[i]-b[i]),1-Math.abs(a[i]-b[i]))<1e-9)}assert.throws(()=>groundTextureTransform(0,0,0))});
+
+test('camera pan follows all four cardinal directions',()=>{for(const [x,z,dx,dy] of [[7,0,7,0],[-7,0,-7,0],[0,-7,0,7],[0,7,0,-7]]){const p=panRegion([100,100],x,z);assert.deepEqual(p,{x:101+dx,y:101+dy,dx,dy});assert.deepEqual(shiftCameraPose({position:[x,13,z+12],target:[x,0,z]},dx,dy),{position:[0,13,12],target:[0,0,0]});}});
