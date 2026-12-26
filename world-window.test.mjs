@@ -20,3 +20,6 @@ test('overlapping regional windows produce same world UV modulo repeat',()=>{con
 test('camera pan follows all four cardinal directions',()=>{for(const [x,z,dx,dy] of [[7,0,7,0],[-7,0,-7,0],[0,-7,0,7],[0,7,0,-7]]){const p=panRegion([100,100],x,z);assert.deepEqual(p,{x:101+dx,y:101+dy,dx,dy});assert.deepEqual(shiftCameraPose({position:[x,13,z+12],target:[x,0,z]},dx,dy),{position:[0,13,12],target:[0,0,0]});}});
 
 test('north-oriented UV preserves original world texture phase',()=>{const t=groundTextureTransform(100,200);const rate=8/23;for(const y of [200,211,222]){const v=(y-200+.5)/23;const phase=v*t.repeat[1]+t.offset[1];const original=-(y)*rate;assert.ok(Math.abs(phase-original-Math.round(phase-original))<1e-9);}});
+
+import {buttonCameraPose} from './world-window.mjs';
+test('region buttons preserve camera target in all four directions',()=>{const pose={position:[2,13,12],target:[0,0,0]};for(const [dx,dy] of [[11,0],[-11,0],[0,11],[0,-11],[2,-3]])assert.deepEqual(buttonCameraPose(pose,dx,dy),pose);});
