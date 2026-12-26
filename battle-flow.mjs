@@ -6,7 +6,7 @@ import {effectKind,detailValue,detailChance,activeRounds,ROUNDS} from './combat-
 import {MODIFIERS} from './battle-report.mjs';
 export const ASSUMPTIONS=Object.freeze({
  tie:'Hızı eşit birliklerde sıra konum numarasına göredir; oyunda bilinmiyor (ties listesinde bildirilir)',
- speed:'Sıra hesabında hız = (taban + düz ek) × (1 + yüzde); birleştirme sırası bilinmiyor',
+ speed:'Sıra ve yetenek hesabında nitelik = (taban + düz ek) × (1 + yüzde); birleştirme sırası bilinmiyor',
  order:'Sıra her turun başında kurulur; tur içinde değişen hız sonraki tura yansır',
  duration:'"n tur" süren etki, taşıyanın sonraki n eyleminin sonunda biter; kendi eyleminde aldığı etki o eylemden sayılmaz',
  continuous:'Sürekli hasar, taşıyanın eylemi başlarken işler',
@@ -19,7 +19,7 @@ const S=STATUS,IMMUNE={[S.stun]:S.noStun,[S.silence]:S.noSilence,[S.madness]:S.n
 // effectKind → rapordaki değiştirici olayı.
 const SCOPES={special:'specialArmy',higherTier:'opponent'},modifierEvent=k=>{const what=k.kind==='iyileşme değiştirici'?k.side+' iyileşme':k.scope==='statusWhen'?'etki altındayken alınan hasar':k.side+' '+(k.scope==='effect'?'etki':'hasar'),scope=k.kind==='iyileşme değiştirici'?null:k.scope==='statusWhen'?'effect':SCOPES[k.scope]??k.scope;return Number(Object.keys(MODIFIERS).find(i=>MODIFIERS[i].what===what&&MODIFIERS[i].scope===scope&&MODIFIERS[i].sign===k.sign))||null};
 export function seeded(seed){let s=seed>>>0;return ()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
-// Taraf: {commander:{id,level,attackType,attributes:{3,4,7}}, troops:[{troop,soldiers,level?,attributes?}], skills:[{owner:0-3, skill, level}]}. owner 0 komutan, 1-3 birlik.
+// Taraf: {commander:{id,level,attackType,attributes:{3,4,7},flat?,percent?}, troops:[{troop,soldiers,level?,attributes?,flat?,percent?}], skills:[{owner:0-3, skill, level}]}. owner 0 komutan, 1-3 birlik.
 // tables: {skill, skill_detail}. random: 0-1 veren işlev (seeded). land: 1 boş arazi (tablodaki tek savaş koşulu). resolve: ({kind,source,target,skill,detail,effect,value,round})=>({amount,lost}) ya da null.
 export function runBattle({attacker,defender,tables,random,resolve=null,rounds=ROUNDS,land=0}){
  if(typeof random!=='function')throw Error('Rastgelelik kaynağı gerekli');
@@ -28,8 +28,8 @@ export function runBattle({attacker,defender,tables,random,resolve=null,rounds=R
  const add=(side,base,def)=>{
   if(!def?.troops?.length||def.troops.length>3)throw Error('1–3 birlik gerekli');const c=def.commander;if(!c)throw Error('Komutan gerekli');
   const make=(pos,o)=>{const u={pos,side,listeners:[],status:[],mods:[],flat:{},percent:{},replace:null,skills:[],out:false,...o};units.push(u);return u},own={};
-  own[0]=make(side?7:0,{hero:c.id,level:c.level??1,attack:c.attackType??1,attributes:{...c.attributes},soldiers:null});
-  def.troops.forEach((t,i)=>{if(!t.troop||!Number.isSafeInteger(t.soldiers)||t.soldiers<1)throw Error('Birlik');own[i+1]=make(base+i,{troop:t.troop,level:t.level??1,attack:t.troop.attack_type,attributes:{1:t.troop.damage_base/100,5:t.troop.defense_base/100,6:t.troop.resistance_base/100,7:t.troop.speed_base/100,9:t.troop.hp,...t.attributes},soldiers:t.soldiers})});
+  own[0]=make(side?7:0,{hero:c.id,level:c.level??1,attack:c.attackType??1,attributes:{...c.attributes},flat:{...c.flat},percent:{...c.percent},soldiers:null});
+  def.troops.forEach((t,i)=>{if(!t.troop||!Number.isSafeInteger(t.soldiers)||t.soldiers<1)throw Error('Birlik');own[i+1]=make(base+i,{troop:t.troop,level:t.level??1,attack:t.troop.attack_type,attributes:{1:t.troop.damage_base/100,5:t.troop.defense_base/100,6:t.troop.resistance_base/100,7:t.troop.speed_base/100,9:t.troop.hp,...t.attributes},flat:{...t.flat},percent:{...t.percent},soldiers:t.soldiers})});
   for(const s of def.skills||[]){const row=tables.skill[s.skill];if(!own[s.owner]||!row||!Number.isInteger(s.level)||s.level<1||s.level>row.max_level)throw Error('Yetenek '+s.skill);own[s.owner].skills.push({id:Number(s.skill),level:s.level,row,rounds:row.skill_type===3?activeRounds(row,rounds):null})}
  };
  add(0,1,attacker);add(1,4,defender);
@@ -39,11 +39,12 @@ export function runBattle({attacker,defender,tables,random,resolve=null,rounds=R
  const matches=(d,u)=>(!d.target_race_id||u.troop?.race_id===d.target_race_id)&&(!d.target_base_type||u.troop?.base_type===d.target_base_type);
  // Hedefler: target_type kümeyi, target_* süzgeci, select_type sırayı, target_max sayıyı verir.
  function targets(d,u,ctx={}){
-  let pool;switch(d.target_type){case 0:return [u];case 1:case 2:pool=foes(u);break;case 3:pool=[chief(1-u.side)];break;case 4:pool=[...friends(u),chief(u.side)];break;case 5:pool=friends(u);break;case 6:pool=[chief(u.side)];break;case 7:return ctx.other&&alive(ctx.other)?[ctx.other]:[];case 8:case 9:pool=friends(u).filter(x=>x!==u);break;default:miss('hedef '+d.target_type);return []}
-  pool=pool.filter(x=>x&&matches(d,x));const many=[1,4,8].includes(d.target_type)?Math.max(d.target_max,1):Math.max(1,d.target_max);
+  let pool;switch(d.target_type){case 0:return [u];case 1:case 2:pool=foes(u);break;case 3:pool=[chief(1-u.side)];break;case 4:pool=friends(u);break;case 5:case 8:case 9:pool=friends(u);break;case 6:pool=[chief(u.side)];break;case 7:return ctx.other&&alive(ctx.other)?[ctx.other]:[];default:miss('hedef '+d.target_type);return []}
+  // Tür 4 satırlarının 152'sinde de sınır 3'tür ve metin "bütün dostlar" der: sınır birlikleri sayar, komutan ayrıca eklenir.
+  const lead=d.target_type===4&&!d.target_race_id&&!d.target_base_type?[chief(u.side)]:[];pool=pool.filter(x=>x&&matches(d,x));const many=[1,4,8].includes(d.target_type)?Math.max(d.target_max,1):Math.max(1,d.target_max);
   const value=x=>(x.attributes[d.select_param]||0)+(x.flat[d.select_param]||0);let first=null;
   switch(d.select_type){case 0:break;case 5:pool=[...pool].sort((a,b)=>value(b)-value(a)||a.pos-b.pos);return pool.slice(0,many);case 6:pool=[...pool].sort((a,b)=>value(a)-value(b)||a.pos-b.pos);return pool.slice(0,many);case 7:first=x=>x.attack===1;break;case 8:first=x=>x.attack===2;break;case 9:pool=pool.filter(x=>x.attack===1);break;case 10:pool=pool.filter(x=>x.attack===2);break;case 11:pool=pool.filter(x=>x.troop?.troop_id===d.select_param);break;default:miss('seçim '+d.select_type)}
-  const out=[];let left=[...pool];while(left.length&&out.length<many){const g=first?left.filter(first):left,x=pick(g.length?g:left);out.push(x);left=left.filter(y=>y!==x)}return out;
+  const out=[];let left=[...pool];while(left.length&&out.length<many){const g=first?left.filter(first):left,x=pick(g.length?g:left);out.push(x);left=left.filter(y=>y!==x)}return [...out,...lead];
  }
  function harm(kind,source,target,skill,detail,effect,value){
   if(!target.troop||!alive(target))return;
@@ -55,7 +56,7 @@ export function runBattle({attacker,defender,tables,random,resolve=null,rounds=R
  const snapshot=u=>({position:u.pos,troop:u.troop?.troop_id??null,hero:u.hero??null,soldiers:u.soldiers,attributes:{...u.attributes},flat:{...u.flat},percent:{...u.percent},modifiers:u.mods.map(m=>({...m})),status:u.status.map(s=>s.id)});
  // Etkinin birliğe işlenmesi. depth: tetiklenen etkilerin birbirini sonsuza dek çağırmasını önler.
  function apply(d,u,t,s,ctx,depth){
-  const k=effectKind(d.effect_id),e=d.effect_id,property=u.attributes[d.attribute_type]||0,value=detailValue(d,{level:s.level,max:s.row.max_level,property}),turns=d.available_round,forever=turns>=rounds,life={skill:s.id,source:u.pos,left:forever?Infinity:Math.max(1,turns),hits:d.available_hit||Infinity,born:acting===t};
+  const k=effectKind(d.effect_id),e=d.effect_id,property=((u.attributes[d.attribute_type]||0)+(u.flat[d.attribute_type]||0))*(1+(u.percent[d.attribute_type]||0)/100),value=detailValue(d,{level:s.level,max:s.row.max_level,property}),turns=d.available_round,forever=turns>=rounds,life={skill:s.id,source:u.pos,left:forever?Infinity:Math.max(1,turns),hits:d.available_hit||Infinity,born:acting===t};
   if(k.kind==='hasar'){
    if(k.overTime){t.status=t.status.filter(x=>!(x.id===e&&x.source===u.pos&&x.skill===s.id));t.status.push({id:e,...life,detail:d,row:s.row,level:s.level,value});return ev(67,u.pos,s.id,t.pos,e)}
    if(depth<3){fire(19,u,{other:t,effect:e},depth);fire(20,t,{other:u,effect:e},depth)}if(dodge(t,u))return;harm('yetenek',u,t,s.id,d,e,value);if(depth<3){fire(21,u,{other:t,effect:e},depth);if(alive(t))fire(22,t,{other:u,effect:e},depth)}return;

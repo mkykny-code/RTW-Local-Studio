@@ -63,6 +63,33 @@ Tek parçalar: `commanderSkillBonuses`, `equipmentBonuses`, `subEffectPool`, `eq
 
 Saygı ve seviye: `respectLevel`, `respectProgress`, `heroLevelForExp`, `commandAtLevel`, `titlePointsMissing`, `freeSkillPoints`. Nitelik penceresi: `attributeShown` (taban ve sunucu eki), `attribute` (toplam).
 
+## Komutan ekranının durumu: `commander-desk.mjs`
+
+Ekranı bununla kurun; `commanderLoadout` çağrılarını kendisi yapar.
+
+```js
+const desk=createCommanderDesk({tables:T,heroid:100001,level:50,respect:respectThreshold(T.hero[100001],T.pay_skill_points,25)});
+const open=desk.view().titles.flatMap(t=>t.skills).filter(s=>s.canLearn);
+show(desk.learn(open[0].id),desk.view().points);
+const weapon=desk.slotOptions(1).find(o=>o.ok),refused=desk.equip(weapon.item); // alt özellik gerekiyorsa refused.choices dolu döner
+const worn=refused.ok?refused:desk.equip(weapon.item,{sub:refused.choices[0]});
+const armies=[{200001:300},{200002:300}].map(a=>desk.battleSide(a));
+show(worn,armies[0].need,runBattle({attacker:armies[0].side,defender:armies[1].side,tables:{skill:T.skill,skill_detail:T.skill_detail},random:seeded(1)}).outcome);
+```
+
+| İşlev | Not |
+|---|---|
+| `view(birlikler)` | `points`, `titles[].skills[]` (`canLearn`, `reason`), `slots[]` (`locked`, `item`), `loadout` |
+| `learnOption`, `learn` | Bir puan verir; ret nedeni `reason` |
+| `reset()` | Bütün puanları döndürür; bedel `SKILL_RESET_COST` 20 mücevherdir, düşmek size kalır. Oyunda tek puan geri alınmaz |
+| `slotOptions(yuva)`, `equip`, `unequip` | `SLOTS` 1–4; reddedilen ekipman `reason` taşır |
+| `setTroopSkill`, `troopSkillLevel` | Birlik yetenekleri 1. seviyeden başlar |
+| `setLevel`, `setRespect` | Harcanmış puan yetmezse reddedilir |
+| `battleSide({birlik: asker})` | `runBattle` tarafı; `need` gereken komuta, `unapplied` savaş niteliğine çevrilmeyen etkiler |
+| `snapshot()`, `restore(kayıt)` | JSON; bozuk kayıt reddedilir (`DESK_VERSION`) |
+
+`LEADERSHIP`, her komutanın güç, odak ve hızını birliklerine yansıtan üç doğal yetenektir; `battleSide` bunları kendisi ekler.
+
 ## Yetenek açıklaması
 
 ```js

@@ -164,6 +164,16 @@ Kanıtı olmayan dokuz seçim `ASSUMPTIONS` içinde yazılıdır (hız eşitliğ
 
 **Rapor okuyucusu düzeltildi.** Yüzdeyle nitelik değişiminde (olay 38 ve 42) altıncı alan miktar, yedinci alan yeni değerdir. Önceden altıncı alan yeni değer sayılıyordu. Yeni sıra, düz değişim cümlesiyle (olay 37 ve 41) karşılaştırarak yapılan çıkarımdır.
 
+## Komutan ekranı
+
+Kod `commander-desk.mjs`. Denetim `tools/audit-commander-desk.mjs`: yayınlanmış 50 komutanın her biri 4 kez kuruldu, 15.000 puan ve 800 ekipman reddedilmeden yerleşti, 200 savaşın raporu sorunsuz okundu.
+
+- Sıfırlama bütün puanları döndürür ve 20 mücevher ister (`HeroSkillRevertUI`, `SKILL_RESET_COST`).
+- Birlik yeteneği 1. seviyeden başlar (`Troop.getSkillCurrentLevel`).
+- Her komutanın üç doğal yeteneği vardır: 290997–290999 (`LEADERSHIP_SKILL_*`).
+- Komuta değerini artıran ekipman veya yetenek etkisi tabloda yoktur; komuta seviye ve binadan gelir.
+- "Bütün dostlar" hedefinde (tür 4) sınır birlikleri sayar, komutan ayrıca eklenir: 152 satırın hepsinde sınır 3'tür.
+
 ## Sıradaki işler
 
 1. Ham savaş raporuyla kayıp = hasar / tek asker canı sınaması
