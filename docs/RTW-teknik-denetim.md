@@ -113,11 +113,15 @@ Kod: `volcano-effect.mjs`. Kaynak: `huoshan01.sfx`, ona bağlı 12 model, okunab
 |---|---|
 | Kalite | Düşük 5, orta 10, yüksek 15 katman; `RenderLevel` 0 / 2 / 4 |
 | Kıvılcım parçacığı | Özgün dosyada `FxIgnore` ile **kapalı**; oyunda çizilmez. Eklenmedi |
-| Birebir çizilen | 10 katman: renk, bozulma, kenar yumuşatma, maske ve toplamalı lav ışığı |
-| Çizilmeyen | 3 katman: `uvmapnew_nx` yalnız derlenmiş, kaynağı arşivde yok. 2 parıltı: karışım kipi 2 ve 7'nin karşılığı bulunmadı |
+| Çizilen | 15 katmanın 15'i: 10 duman ve ışık, 3 lav nehri (`uvmapnew_nx`), 2 parıltı karesi |
+| `uvmapnew_nx` | Okunabilir kaynağı `scenes3d.npk` içinde 40348327 numaralı gölgelendirici paketindedir. **Önceki "kaynağı arşivde yok" ifadesi yanlıştı.** Kayma = zaman · hız · yön, döndürme = 2π · açı |
+| Karışım kipi 2 | kaynak alfa / 1 (toplamalı), kazanç ×1 (0x9d4414, 0x9cfb1c, 0x126e64c) |
+| Karışım kipi 7 | kaynak alfa / 1 − kaynak alfa, kazanç ×2; öteki yedi kip de aynı tablodan okundu |
 | UV kayması | saat · işaret / süre; saat hızla ilerler, süre dolunca kalanla başa döner (0x12e9bf4, 0x14d766c) |
 
-Çıkarım, kanıt değil: saat birimi milisaniye, gölgelendirici zamanı saniye. Gerçek Chrome'da üç durum hatasız çizildi. Renk ve hız çalışan oyunla karşılaştırılmadı.
+**Zaman birimi kanıtlandı [S].** İki saat de aynı kare süresini toplar. UV saati milisaniyedir: aynı değeri kullanan `SfxFrameTimeControl` onu 1000'e böler (0x9beb74). Gölgelendiriciye giden `FrameTime` saniyedir ve 100 saniyede başa döner: `modf(ms·1e-5)·100` (0x128a890); tam sayı kısmı `FrameTimeIndex` olur.
+
+**Denetim.** `tools/audit-smoke-shader.mjs` özgün ve taşınan piksel gölgelendiricisini gerçek Chrome'da karşılaştırır: 3 durum × 262.144 kanal, 0 fark [Ö]. Yüksek kalitede 15, düşükte 5 katman hatasız çizildi. Son renk ve hız çalışan oyunla karşılaştırılmadı.
 
 ### ASTC çözücü
 
@@ -136,6 +140,27 @@ Kod: `city-placement.mjs`. Deneysel ölçek kalktı. Boyut = facade'ın ilk iki 
 | `proposal-ready` zamanlayıcının bekleme listesinde yoktu | Her tur yeniden planlandı, 3 denemede `blocked`; kuyruk 10 turda durdu | `proposal-ready` ve `tested` listeye eklendi |
 | Hata veren sağlayıcı aynı işe bir daha atanmıyordu | Tek sağlayıcıda iş sonsuza dek `failed` kaldı | Tek uygun sağlayıcı varsa yeniden denenir, sınır 3 |
 | Konsensüs ayardaki model adını yazıyordu | Tek model kendi kendisiyle uzlaşabiliyordu | Gerçekten yanıt veren model kaydedilir; en az 2 farklı model şart |
+
+### Görev paylaşımı, kota ve çıktı doğrulaması
+
+Üçüncü denetim. Her satır önce başarısız olan bir testle yeniden üretildi (`test/autonomous-audit.test.js`), sonra düzeltildi.
+
+| Kusur | Etki | Düzeltme |
+|---|---|---|
+| Boştaki sağlayıcıların hep ilki seçiliyordu | Bir sağlayıcı tükenirken ötekiler boş kalıyordu | Önce en az işi olan, sonra kotasının en azını harcayan |
+| Öneri üretemeyen sağlayıcı kaydedilmiyordu | Aynı iş 12 kez aynı modele gidebiliyordu | Sonraki deneme başka sağlayıcıya geçer |
+| Yönlendirici kota beklemesini "ağ hatası" yazıyordu | Kota dolunca işler başarısız sayılıp `blocked` oluyordu | Kota ve 429 bekleme sayılır, deneme hakkından düşmez |
+| Geç dönen başarılı yanıt, 429 süresini siliyordu | Sağlayıcı yasaklıyken yeniden çağrılıyordu | Bekleme süresi yalnız uzar |
+| Kalan hak başlıkları okunmuyordu | Dakikalık belirteç sınırı ancak 429 ile anlaşılıyordu | `x-ratelimit-*` başlıkları önceden ara verdirir |
+| Bulut turu kota kaydını kullanmıyor, her turda yoklama yapıyordu | Günde en çok 288 boşa çağrı | Yoklama kalktı; plan ve öneri kalıcı kotadan geçer |
+| Aynı model iki sağlayıcıdan gelince iki görüş sayılıyordu | Yapay uzlaşma | Model ailesi karşılaştırılır; denetçiler de farklı olmalı |
+| Hizmetin bildirdiği model kaydedilmiyordu | `openrouter/free` arkasındaki gerçek model bilinmiyordu | Yanıttaki model adı yazılır |
+| CI yeşili hedefi tamamlanmış sayıyordu | Zararsız bir yorum satırı bile V65'i bitirip V66'yı açabilirdi | Test edilen commit'i bir insanın ana dala birleştirmesi şart |
+| Hiçbir testin kullanmadığı dosyada değişiklik "test edildi" sayılıyordu | Sonuç bir şey kanıtlamıyordu | Dosya bozulup testler yinelenir; fark etmezse `needs-review` |
+
+Son satırın gerçek ölçümü [Ö]: Studio'nun bu dalında 145 testin hiçbiri `native-map.js`, `world-3d.js` ve `asset-core.js` dosyalarını kullanmaz. V71 ve V74 önerileri bu dosyalara dokunursa insana gider.
+
+**Sınırlar.** Denetim dosya düzeyindedir, değişen satırın sınandığını göstermez. Dakikada 10, günde 200 çağrı varsayılanı ihtiyatlı bir seçimdir, sağlayıcıların resmî sınırı değildir. Model ailesi ad benzerliğinden bulunur. Canlı ücretsiz modelle denenmedi; bulut akışındaki değişiklikler ana dala birleşmeden çalışmaz.
 
 ### Yürütme güvenliği
 
@@ -195,6 +220,8 @@ node tools/audit-mount-doom.mjs ../vault        # Hüküm Dağı arazisi
 node tools/audit-landscape-blend.mjs libclient.so # yükseklik karışımı; llvm-objdump gerekir
 node tools/audit-astc-decode.mjs ../vault       # doku çözücü; ImageMagick gerekir
 node tools/pack-volcano-effect.mjs ../vault scenes3d.npk.part01.zip /tmp/duman.json   # çıktı yalnız Vault'a konur
+node tools/audit-smoke-shader.mjs scenes3d.npk.part01.zip <playwright> # özgün/taşınan gölgelendirici
+node tools/audit-combat-bonuses.mjs ../vault    # yetenek, ekipman, birlik bonusları
 node tools/audit-economy.mjs ../vault           # bina, üretim, tüketim
 node tools/audit-battle-report.mjs ../vault     # rapor dili
 node tools/audit-config-variants.mjs ../vault   # _11 ve _9001 tabloları

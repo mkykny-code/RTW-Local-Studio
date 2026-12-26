@@ -10,7 +10,7 @@ Tablolar: `catalog/tables/table-<kimlik>.json`. Kod: `game-rules.mjs`. Denetim: 
 | Yetenek değeri ve olasılığı | **Kodlandı** | `skill\skill_util.py` | skill a430a666, skill_detail e9569cad, skill_effect 359ce4d4 |
 | Ekipman, ustalık, alt özellik, arıtma | **Kodlandı** | `equipment\equipment_data.py`, `equipment_util.py` | equipment 981964b5, rarity 16d7d3ad, mastery a9283dbc |
 | Asker nitelikleri, kapasite, eğitim süresi | **Kodlandı** | `troop_tech\troop_tech_data.py`, `army\army_data_new.py`, `army\troop_data.py` | troop d41d7740 |
-| Irk etkileri | Etki kimlikleri biliniyor, uygulama sırası bilinmiyor | `skill\skill_util.py` | race fe752ab5, skill_effect 359ce4d4 |
+| Irk ve birlik etkileri | **Kodlandı**: kimlik, kapsam, değer (`combat-bonuses.mjs`); aynı andaki etkilerin sırası bilinmiyor | `skill\skill_util.py` | race fe752ab5, skill_effect 359ce4d4 |
 | Kaynak üretimi, altın toplama | **Kodlandı** | `user\user_res_data.py`, `city\tax_data.py` | res_output 54943319 |
 | Şehir geliştirme | **Kodlandı**: ön koşul, sıra, maliyet, süre, iptal iadesi (`economy-rules.mjs`) | `city\build_data.py` | build_level 47f05133, build 0e9adec8 |
 | Yürüyüş süresi, zindelik | **Kodlandı**; ordunun ham hızı sunucudan gelir | `army\army_data_new.py`, `army_operation\army_op_utils.py` | — |
@@ -35,9 +35,32 @@ altın       = 2 saatte 1 hak, en çok 5
 
 R25 toplam saygı: 81.080 / 142.600 / 208.500 (komutan kademesi 1 / 2 / 3). R1 aksesuar yuvasını, R3 üçüncü unvanı, R5 dördüncü unvanı, R10 özel ekipman görevlerini açar.
 
+## Özgün istemciyle karşılaştırma
+
+Özgün istemci işlevleri, Vault'taki betiklerden yalıtılmış bir yorumlayıcıda çalıştırıldı ve aynı girdilerle bizim kod karşılaştırıldı: **22.436 karşılaştırma, 0 fark**. Kapsam: bina ön koşulları, inşaat sırası, güç, stok, toplama hızı, mesafe, yetenek değeri ve olasılığı, komutan, birlik, eğitim süresi, en çok asker. Küçük örnek `client-replay.json`, sınama `client-replay.test.mjs`.
+
+Bulunan hata: stok hesabı istemcide tam sayıya yuvarlanıyor, bizde yuvarlanmıyordu (1.500 örneğin 39'u farklıydı). Düzeltildi: `stok + ⌊saatlik · saniye / 3600⌋`.
+
+## Savaş bonusları
+
+Kod `combat-bonuses.mjs`, denetim `tools/audit-combat-bonuses.mjs`: 102 etki, 1.112 yetenek ayrıntısı, 153 ekipman (2.982 bonus, 383 alt özellik), 88 birlik, 124 birlik özelliği.
+
+```
+her 20 güç   +%1 ordunun verdiği hasar        her 20 odak  −%1 ordunun aldığı hasar
+her 20 hız   +%1 ordunun hızı                 savunma fiziksel hasarı, direnç odak/yanık/zehir hasarını azaltır
+etki kimliği = 3xxx komutan, 4xxx birlik; son iki basamak nitelik: 1 hasar 2 menzil 3 güç 4 odak
+               5 savunma 6 direnç 7 hız 8 kuşatma 9 can 10 komuta; değerler ×100
+kapsam       = 1xx sınıf, 2xx yakın/menzilli, 3xx ırk, 4xx özel, 200001+ tek birlik
+alt özellik  = değer · (arıtma + 1); savaş etkisi olan ekipman, arıtma + 1 seviyesinde bir yetenektir
+```
+
+**Tetiklenme sırası.** Savaş en çok 10 tur sürer; bitmezse berabere kalır ve 5 dakika sonra yinelenir. Tur içinde komutanların sırasını hız belirler. Etkin yetenek ilk kez `cd_init + 1`. turda, sonra her `cd + 1` turda gelir. `delay_round + 1` ilk etkin turdur; `available_round = 10` bütün savaş demektir. Tetik anları: 7, 8, 9, 13, 14, 17–22.
+
+Bilinmeyen: eşit hızda öncelik, aynı anda tetiklenen etkilerin sırası. Alt özellik ağırlıklarının (`special_effect`) çıkma olasılığı olması çıkarımdır.
+
 ## Savaş
 
-**Hasar formülü istemcide yok.** Okunabilen istemci betiklerinde adı hasar veya savaş hesabı olan işlev bulunmadı; kaydı sunucu üretir, istemci oynatır. Aday formül yazılmadı.
+**Hasar formülü istemcide yok.** Okunabilen istemci betiklerinde adı hasar veya savaş hesabı olan işlev bulunmadı; kaydı sunucu üretir, istemci oynatır. Tablolarda ve native kütüphanede de formül ya da gömülü ham rapor yok. Web'de bu oyuna özgü kaynaklı bir formül bulunmadı. Aday formül yazılmadı.
 
 **Çözülen: rapor dili.** Kod `battle-report.mjs`. Olaylar `#`, alanlar `,` ile ayrılır; ilk iki karakter 36 tabanında olay numarasıdır.
 
@@ -45,13 +68,13 @@ R25 toplam saygı: 81.080 / 142.600 / 208.500 (komutan kademesi 1 / 2 / 3). R1 a
 - Etkilerin raporda adı geçen tetikleme anları: 7 tur başı, 9 eylem öncesi, 13/14 yetenek öncesi/sonrası, 17/18 saldırırken/saldırıya uğrarken, 19–22 etki öncesi/sonrası.
 - Hasar olayı 45: kaynak, yetenek, hedef, **hasar**, tür, **kaybedilen asker**, kalan. 112/113 aynı bilgiyi normal saldırı için verir. 416 tek askerin canını verir.
 
-Bu akış olay numaraları ve metinlerinden okundu; gerçek raporla sınanmadı. Bir birliğin tur içindeki sırası (hız) ve aynı andaki etkilerin önceliği rapordan ölçülecek.
+Bu akış olay numaraları ve metinlerinden okundu; gerçek raporla sınanmadı. Eşit hızdaki sıra ve aynı andaki etkilerin önceliği rapordan ölçülecek.
 
 **Sonraki adım.** `auditReport` rapor içi aritmetiği denetler, `damageSamples` ölçüm satırlarını çıkarır. Önce tek soru sınanır: kayıp = hasar / tek asker canı mı? Formül, ayrılmış raporlarda ortalama hata %1'in altına inene kadar kabul edilmez. Gereken: ham rapor metni. Oyun ekranında görünmez; ağ kaydı veya sunucu yanıtı gerekir.
 
 **Rapor dili tamamlandı.** 149 alanlı olayın hepsinin alan sırası kodda; 194 + 92 özgün cümleyle karşılaştırıldı, 726 alanda 0 fark (`tools/audit-battle-report.mjs`). Okuyucu artık şunları da izler:
 
-- 44 yüzde değiştirici: verilen/alınan hasar ve iyileşme; kapsam etki, yetenek türü, saldırı türü, karakter, özel birlik, ırk, ekipman, rakip veya arazi.
+- 44 yüzde değiştirici: verilen/alınan hasar ve iyileşme; kapsam etki, yetenek türü, saldırı türü, karakter, özel birlik, ırk, **birlik türü** (önceki sürüm yanlışlıkla "ekipman" diyordu), üst kademe, rakip veya arazi.
 - Nitelik olayları (37, 38, 41, 42) değişimden **sonraki** değeri, 39–44 hasar aralığının öncesini ve sonrasını verir. Formül ölçümünde kullanılacak girdiler bunlardır.
 - Her hasar satırı, o anda bilinen nitelikleri ve değiştiricileri taşır. Bir yeteneğin hangi etkisinin söndüğü raporda belirsizse `certain: false` olur.
 - Komutanlar 0 ve 7 konumundadır. Eski okuyucu 0'ı reddediyordu; düzeltildi.
@@ -90,4 +113,4 @@ Tablonun o kimliğe özel kopyası yoksa taban tablo kullanılır. "On fraksiyon
 ## Sıradaki işler
 
 1. Ham savaş raporuyla kayıp = hasar / tek asker canı sınaması
-2. Irk etkilerinin uygulama sırası
+2. Eşit hızda ve aynı anda tetiklenen etkilerde öncelik
