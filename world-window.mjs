@@ -36,3 +36,10 @@ export async function loadRegionWindow(request,x,y){
  const hydro={origin:ground.origin,x0:ground.x0,y0:ground.y0,width:ground.width,height:ground.height,records};
  return {ground,sample,hydro};
 }
+
+export function nextRegion(origin,dx,dy){
+ if(!Array.isArray(origin)||origin.length!==2||!origin.every(Number.isInteger)||![dx,dy].every(v=>Number.isInteger(v)&&Math.abs(v)<=1)||(!dx&&!dy))throw Error('Bölge hareketi');
+ const clamp=v=>Math.max(12,Math.min(2132,v));
+ const x=clamp(origin[0]+1+dx*11),y=clamp(origin[1]+1+dy*11);
+ return x===origin[0]+1&&y===origin[1]+1?null:{x,y};
+}
