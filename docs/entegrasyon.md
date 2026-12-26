@@ -137,6 +137,22 @@ show(report.usable,report.issues,report.unknown,damageSamples(report).filter(s=>
 - Cümle kurmak için `renderReport`; metinler Vault'taki dil tablolarından verilir.
 - Öteki adlar: `splitReport`, `eventProblem`, `auditReport`, `actionOrder`, `effectRef`, `conditionRef`, `signatureOf`, `MODIFIERS`, `PHASES`, `TRIGGERS`, `OUTCOMES`, `REPORT_LIMITS`.
 
+## Savaş akışı: `battle-flow.mjs`
+
+```js
+const troopOf=(attack,k)=>Object.values(T.troop).filter(t=>t.attack_type===attack)[k];
+const force=(id,speed)=>({commander:{id,level:20,attributes:{7:speed}},troops:[{troop:troopOf(1,0),soldiers:500},{troop:troopOf(2,0),soldiers:500}],skills:[]});
+const fight=runBattle({attacker:force(1,120),defender:force(2,110),tables:{skill:T.skill,skill_detail:T.skill_detail},random:seeded(7)});
+show(fight.outcome,fight.resolved,fight.rounds,parseReport(fight.text).usable,fight.ties);
+```
+
+- Sıra, hedef, bekleme süresi, durum etkileri ve tetiklenme anları işlenir; en çok 10 tur sürer.
+- **Hasar yoktur.** `resolve` verilmezse kimse asker kaybetmez, `outcome` `null` ve `resolved` `false` olur. Ekranda "sonuç hesaplanamıyor" yazın, kazanan uydurmayın.
+- Deneme için `resolve({kind,source,target,skill,detail,effect,value,round})` tam sayı `{amount,lost}` döndürür. Ekranda "deneysel" etiketi şarttır.
+- `text` özgün rapor biçimindedir; canlandırmayı `parseReport(fight.text).events` ile kurun.
+- `skills` içinde `owner` 0 komutan, 1–3 birliktir. `land:1` boş arazidir.
+- `ASSUMPTIONS` oyunda kanıtı bulunmayan seçimleri, `ties` hız eşitliklerini, `unsupported` işlenmeyen etkileri listeler. `STATUS` durum etkisi numaralarıdır.
+
 ## Yapılmaması gerekenler
 
 1. Savaş hasarı hesaplamayın; formül bilinmiyor. `battle-prototype.mjs` oyunun kuralı değildir.

@@ -148,6 +148,22 @@ Sezon değil, sunucunun girişte gönderdiği yapılandırma kimliğidir (`cfg_d
 
 Tablonun o kimliğe özel kopyası yoksa taban tablo kullanılır. "On fraksiyon" ve "yalnız Özgür Halklar" adları içerikten verilen adlardır; oyundaki ticari sunucu adı bulunmadı.
 
+## Savaş akışı
+
+Kod `battle-flow.mjs`; hasar formülü içermez. Denetim `tools/audit-battle-flow.mjs`: tablodaki 781 yeteneğin hepsi birer savaşta çalıştı, çıkan raporları rapor okuyucusu sorunsuz okudu. Bu, akışın çökmediğini ve kendi içinde tutarlı olduğunu gösterir; **oyunun gerçek savaşıyla karşılaştırma değildir** (ham rapor yok).
+
+| Kural | Dayanak |
+|---|---|
+| Hazırlık → ön tur → 1–10. tur, her birliğin eylem başı ve sonu | rapor olayları 1–13 |
+| Yüksek hız önce, İnisiyatif herkesten önce | nitelik açıklaması, etki 317, olay 108 |
+| Yakın dövüş önce yakın dövüşe, menzilli rastgele hedefe | yetenek 290001 ve 290002 |
+| Sersemletme, susturma, delilik, kışkırtma, koruma, kaçınma, karşı saldırı, çift vuruş | etki 301–335 metinleri |
+| Aktif yetenek bekleme süresi | `cd`, `cd_init` |
+
+Kanıtı olmayan dokuz seçim `ASSUMPTIONS` içinde yazılıdır (hız eşitliği, etki süresinin sayımı, sürekli hasarın anı, eylem içi sıra ve ötekiler).
+
+**Rapor okuyucusu düzeltildi.** Yüzdeyle nitelik değişiminde (olay 38 ve 42) altıncı alan miktar, yedinci alan yeni değerdir. Önceden altıncı alan yeni değer sayılıyordu. Yeni sıra, düz değişim cümlesiyle (olay 37 ve 41) karşılaştırarak yapılan çıkarımdır.
+
 ## Sıradaki işler
 
 1. Ham savaş raporuyla kayıp = hasar / tek asker canı sınaması

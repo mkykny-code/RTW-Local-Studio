@@ -55,7 +55,8 @@ const snap=a=>a&&{soldiers:a.now??a.soldiers,attributes:{...a.attributes},damage
 function track(state,e,n){
  const id=e.id,of=p=>army(state,p),m=MODIFIERS[id];
  if(m){const sig=signatureOf[id],letter=sig[3],entry={what:m.what,scope:SCOPE[letter]??null,scopeId:letter==='E'?effectRef(n[3]):SCOPE[letter]?n[3]:null,percent:m.sign*n[4],source:n[0],skill:n[1],round:e.round,certain:true};const list=of(n[2]).modifiers,old=list.findIndex(x=>x.source===entry.source&&x.skill===entry.skill&&x.what===entry.what&&x.scope===entry.scope&&JSON.stringify(x.scopeId)===JSON.stringify(entry.scopeId));if(old>=0)list.splice(old,1);list.push(entry);Object.assign(e,{kind:'değiştirici',target:n[2],...entry});return}
- if(id===37||id===38||id===41||id===42){const percent=id===38||id===42,sign=id<40?1:-1;of(n[2]).attributes[n[3]]=n[5];Object.assign(e,{kind:'nitelik',source:n[0],skill:n[1],target:n[2],attribute:n[3],change:sign*n[4],percent,value:n[5]});return}
+ if(id===37||id===38||id===41||id===42){const percent=id===38||id===42,sign=id<40?1:-1,after=percent?n[6]:n[5];of(n[2]).attributes[n[3]]=after; // yüzde olaylarında 6. alan miktar, 7. alan son değerdir (şablon sırasından çıkarım)
+  Object.assign(e,{kind:'nitelik',source:n[0],skill:n[1],target:n[2],attribute:n[3],change:sign*n[4],percent,...(percent?{amount:sign*n[5]}:{}),value:after});return}
  if([39,40,43,44].includes(id)){of(n[2]).damageRange=[n[5],n[6]];Object.assign(e,{kind:'hasar aralığı',source:n[0],skill:n[1],target:n[2],before:[n[3],n[4]],after:[n[5],n[6]]});return}
  if(id===29){Object.assign(e,{kind:'nitelik yok sayma',source:n[0],skill:n[1],target:n[2],percent:n[3],attribute:n[4]});return}
  const status=(p,ref,state)=>{if(!ref)return;const a=of(p).effects;a[ref.id]={state,param:ref.param,round:e.round};Object.assign(e,{kind:'durum',target:p,effect:ref,state})};
