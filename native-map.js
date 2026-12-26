@@ -6,7 +6,7 @@ export async function openNativeMap({host,jobRequest,layers,markers=[],initialHa
  const title=el('h3','RTW 2.0 • Orijinal dünya verisi');host.append(title);
  const note=el('p','Harita katmanları yükleniyor. Renkler veri kimliğini gösterir; oyun içi kaplama ve yükseklik henüz uygulanmadı.');host.append(note);
  const select=el('select'),channel=el('select'),load=el('button','Katmanı aç'),zoom=el('input'),reset=el('button','Tüm dünya'),inspect=el('p'),canvas=el('canvas'),city=el('select'),goto=el('button','Şehre git');
- const cities=markers.filter(m=>m.city_type===8&&Number.isInteger(m.x)&&Number.isInteger(m.y)&&m.x>=1&&m.x<=n&&m.y>=1&&m.y<=n);for(const m of cities)city.add(new Option(m.nameTR||m.nameEN||String(m.wid),String(m.wid)));
+ const structures=markers.filter(m=>Number.isInteger(m.x)&&Number.isInteger(m.y)&&m.x>=1&&m.x<=n&&m.y>=1&&m.y<=n);const cities=structures.filter(m=>m.city_type===8);for(const m of cities)city.add(new Option(m.nameTR||m.nameEN||String(m.wid),String(m.wid)));
  zoom.type='range';zoom.min='0';zoom.max='5';zoom.step='.1';zoom.value='0';
  canvas.width=canvas.height=960;canvas.style.cssText='width:100%;max-width:960px;display:block;background:#121a22;touch-action:none;border-radius:10px';
  for(const x of valid)select.add(new Option(x.module.split('\\').pop()+' · '+x.bytes+' B',x.hash));
@@ -14,7 +14,7 @@ export async function openNativeMap({host,jobRequest,layers,markers=[],initialHa
  channel.add(new Option('İlk veri baytı','0'));channel.add(new Option('İkinci veri baytı','1'));
  host.append(select,channel,load,zoom,reset,city,goto,canvas,inspect);goto.disabled=!cities.length;
  const ctx=canvas.getContext('2d',{alpha:false}),bitmap=el('canvas');bitmap.width=bitmap.height=n;const bc=bitmap.getContext('2d',{alpha:false});
- let active=null,bytes=null,channels=1,x=n/2,y=n/2,span=n,serial=0,drag=null;
+ let active=null,bytes=null,channels=1,x=n/2,y=n/2,span=n,serial=0,drag=null,overlay='cities';
  const palette=[[57,91,61],[99,131,77],[65,116,159],[140,141,139],[155,128,75],[108,137,100],[176,165,117],[69,78,86]];
  function color(v,isTerrain){if(isTerrain)return palette[v&7];if(v===0)return[19,29,34];return [(v*73)%180+55,(v*47)%180+55,(v*97)%180+55]}
  function draw(){
@@ -23,8 +23,8 @@ export async function openNativeMap({host,jobRequest,layers,markers=[],initialHa
   ctx.imageSmoothingEnabled=false;
   // Game data order is x-major: image column=x, row=y.
   ctx.drawImage(bitmap,x-span/2,y-span/2,span,span,0,0,canvas.width,canvas.height);
-  if(/\\map_all_data\.py$/i.test(active.module)){
-   for(const m of cities){const px=((m.x-1)-(x-span/2))*canvas.width/span,py=((m.y-1)-(y-span/2))*canvas.height/span;if(px<0||py<0||px>960||py>960)continue;ctx.beginPath();ctx.arc(px,py,span<600?5:3,0,2*Math.PI);ctx.fillStyle='#eaca8c';ctx.fill();if(span<450){ctx.font='13px system-ui';ctx.fillStyle='#fff';ctx.fillText(m.nameTR||m.nameEN||m.wid,px+7,py-6)}}
+  if(overlay!=='none'){
+   for(const m of (overlay==='structures'?structures:cities)){const px=((m.x-1)-(x-span/2))*canvas.width/span,py=((m.y-1)-(y-span/2))*canvas.height/span;if(px<0||py<0||px>960||py>960)continue;ctx.beginPath();ctx.arc(px,py,span<600?5:3,0,2*Math.PI);ctx.fillStyle=m.city_type===8?'#eaca8c':'#9dd9eb';ctx.fill();if(span<450&&m.city_type===8){ctx.font='13px system-ui';ctx.fillStyle='#fff';ctx.fillText(m.nameTR||m.nameEN||m.wid,px+7,py-6)}}
   }
   ctx.strokeStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.moveTo(470,480);ctx.lineTo(490,480);ctx.moveTo(480,470);ctx.lineTo(480,490);ctx.stroke();
   inspect.textContent='Merkez X '+Math.floor(x+1)+' / Y '+Math.floor(y+1)+' | görünür alan '+Math.ceil(span)+' kare';
@@ -59,4 +59,5 @@ export async function openNativeMap({host,jobRequest,layers,markers=[],initialHa
  canvas.onpointerup=e=>{if(!drag)return;const r=canvas.getBoundingClientRect();if(bytes&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5){const xx=Math.floor(x-span/2+(e.clientX-r.left)*span/r.width),yy=Math.floor(y-span/2+(e.clientY-r.top)*span/r.height);if(xx>=0&&xx<n&&yy>=0&&yy<n){const p=(xx*n+yy)*channels;inspect.textContent='X '+(xx+1)+' / Y '+(yy+1)+' | WID '+((xx+1)*10000+yy+1)+' | Ham değer '+Array.from(bytes.subarray(p,p+channels)).join(' / ')}}drag=null};
  canvas.onpointercancel=()=>{drag=null};canvas.onwheel=e=>{e.preventDefault();zoom.value=String(Math.max(0,Math.min(5,Number(zoom.value)+(e.deltaY<0?.35:-.35))));draw()};
  if(valid.length)await loadLayer();else note.textContent='Doğrulanmış tarayıcı katmanı bulunamadı.';
+ return {command(q){if(!bytes)throw Error('Harita katmanı yüklenmedi');if(q==='şehirleri göster'){overlay='cities';draw()}else if(q==='yapıları göster'){overlay='structures';draw()}else if(q==='arazi göster'){overlay='none';draw()}else if(q==='dünya haritası'||q==='2d harita'){reset.click()}else if(q==='harita durumu'){inspect.textContent='2143 × 2143 | '+valid.length+' katman | '+cities.length+' şehir/kale | '+structures.length+' açık konum | 3D bekliyor'}else if(q==='tam ekran'){if(host.requestFullscreen)return host.requestFullscreen();throw Error('Bu tarayıcı tam ekran API desteklemiyor')}else if(/^koordinat \d+ \d+$/.test(q)){const [a,b]=q.split(' ').slice(1).map(Number);if(a<1||a>n||b<1||b>n)throw Error('Koordinat 1–2143 arasında olmalı');x=a-1;y=b-1;zoom.value='4';draw()}else if(q.endsWith(' git')){const name=q.slice(0,-4).trim();const m=cities.find(v=>[v.nameTR,v.nameEN].some(t=>t?.toLocaleLowerCase('tr-TR')===name));if(!m)throw Error('Şehir bulunamadı');city.value=String(m.wid);goto.click()}else throw Error('Harita komutu tanınmadı')}};
 }
