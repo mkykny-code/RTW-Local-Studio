@@ -180,6 +180,25 @@ show(fight.outcome,fight.resolved,fight.rounds,parseReport(fight.text).issues,fi
 - `skills` içinde `owner` 0 komutan, 1–3 birliktir. `land:1` boş arazidir.
 - `ASSUMPTIONS` oyunda kanıtı bulunmayan seçimleri, `ties` hız eşitliklerini, `unsupported` işlenmeyen etkileri listeler. `STATUS` durum etkisi numaralarıdır.
 
+## Kaynak arazisi geçişleri: `resland-blend.mjs`
+
+Bugünkü arazi görünümünde her parça kareyi tamamen kaplıyor. Özgün oyunda parçanın bir alfa haritası var ve zemin arasından görünür.
+
+```text
+const blend=await loadResland(request);                       // paket Vault'ta yoksa null → eski görünüm, "geçiş yok" etiketiyle
+const plan2={minX:plan.minX,minY:plan.minY,width:23,height:23};
+const layer=composeTiles(plan2,plan.pieces,renk,blend);       // renk(id): 64×64 RGBA, dokunun sol yarısı
+overGround(zemin.data,layer.data);                            // zemin: aynı boyda opak ImageData
+const normal=composeTiles(plan2,plan.pieces,normalPikseli,blend); // dokunun sağ yarısı
+const yer=reslandHeights(plan2,plan.pieces,blend);            // kare başına 16 aralık; dünya birimi, CELL_UNITS (320) = 1 kare
+```
+
+- `plan`, `planTerrainPreview` çıktısıdır; `pieces` sırası korunur.
+- Satır arttıkça harita y'si artar; kuzey yukarı çevirmeyi bugünkü doku dönüşümü yapar.
+- `missing` doluysa parça atlanmıştır; uydurma renk koymayın.
+- Normal haritası: R = −eğim x, G = −eğim y, B = yukarı (Hüküm Dağı ile aynı).
+- `openResland`, `TILE`, `PATCH`, `RESLAND_CATALOG` yardımcı adlardır.
+
 ## Yapılmaması gerekenler
 
 1. Savaş hasarı hesaplamayın; formül bilinmiyor. `battle-prototype.mjs` oyunun kuralı değildir.

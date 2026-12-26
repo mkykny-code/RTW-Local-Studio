@@ -52,7 +52,18 @@ Tabandaki (dx,dy) karesinin kendi parçası bu nedenle `1 + (dx+h) + n·(dy+h)` 
 - `fill_landscape_structure` her parçayı `grid + bias` konumuna yerleştiriyor [S].
 - Dokunun sol yarısı renk, sağ yarısı normal haritası: 496/496. Komşu parça kenar farkı 6,13; yanlış sırada 30,05 [Ö].
 
-**Bilinmeyen veya eksik:** halkanın alfa geçişi (`resland_alpha_*` çözülmedi; şimdilik halka sert kenarlı ve gövdelerin altında), normal haritası ve yükseklik uygulanmadı, dünya Y yönünün ekrandaki yönü [B].
+**Alfa, normal ve yükseklik çözüldü.** Kod `resland-blend.mjs`, denetim `tools/audit-resland-blend.mjs`. "`resland_alpha_*` çözülmedi" ifadesi artık geçersizdir: dosyalar arşivde, yol kuralı `world3d/landscape/<ad>.png`.
+
+| Konu | Bulgu |
+|---|---|
+| Kapsam | 496 parçanın hepsinde 64×64 alfa, 17×17 küçük alfa, 17×17 yükseklik var [Ö] |
+| Dikiş | 10.608 ortak noktada alfa ve yükseklik farkı 0; dış kenarda küçük alfa 0 [Ö] |
+| İşlem | `create_resland_task`: ADDITION aşaması, yükseklik BIAS (zemine eklenir), alfa BLEND [S] |
+| Yükseklik | 0–255 → 0–40, 80, 100 veya 150 birim; 304 parçada üst sınır 0, yani düz [S] |
+| Normal | R~dx −0,66; G~dy −0,64; çapraz −0,03 ve −0,02: Hüküm Dağı ile aynı yön [Ö] |
+| Etki | 9 gerçek bölgede kare sınırındaki renk sıçraması 13,93 → 3,64 / 255 [Ö] |
+
+**Açık:** zeminin kendi dokusu hâlâ temsili renktir; yüksekliği karışık kenarlı dörtgenlerin alfa yolu (0xeaa6fc) çözülmedi; toplanan katmanın zemine bindirilişi çıkarımdır; çalışan oyunla karşılaştırılmadı.
 
 ## 2. Eksen hatası
 
