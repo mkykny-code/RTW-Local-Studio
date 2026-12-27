@@ -1,5 +1,5 @@
 // Özgün savaş AKIŞI: hazırlık → ön tur → en çok 10 tur; sıra, hedef seçimi, durum etkileri ve tetiklenme anları.
-// HASAR BURADA HESAPLANMAZ ve varsayılan bir formül YOKTUR. resolve({…}) işlevini çağıran verir; verilmezse kimse asker kaybetmez ve sonuç "belirsiz" olur.
+// HASAR BURADA HESAPLANMAZ. resolve({…}) işlevini çağıran verir (battle-formula.mjs); verilmezse kimse asker kaybetmez ve sonuç "belirsiz" olur.
 // Çıktı, oyunun kendi rapor biçimindedir: parseReport, actionOrder ve renderReport doğrudan okur.
 // Kanıt: tb_cfg_skill(_detail), skill_effect, client_report_normal_keyword cümleleri, guide_text 1047, yetenek 290001/290002 metinleri. Kanıtı olmayan seçimler ASSUMPTIONS listesindedir.
 import {effectKind,detailValue,detailChance,activeRounds,ROUNDS} from './combat-bonuses.mjs';
@@ -48,7 +48,7 @@ export function runBattle({attacker,defender,tables,random,resolve=null,rounds=R
  }
  function harm(kind,source,target,skill,detail,effect,value){
   if(!target.troop||!alive(target))return;
-  const r=resolve?.({kind,source:snapshot(source),target:snapshot(target),skill,detail,effect,value,round});if(!r){resolved=false;return}
+  const r=resolve?.({kind,source:snapshot(source),target:snapshot(target),army:friends(source).map(snapshot),skill,detail,effect,value,round});if(!r){resolved=false;return}
   if(![r.amount,r.lost].every(v=>Number.isSafeInteger(v)&&v>=0))throw Error('resolve tam sayı {amount, lost} vermeli');const lost=Math.min(r.lost,target.soldiers);target.soldiers-=lost;
   if(skill)ev(45,source.pos,skill,target.pos,r.amount,effect,lost,target.soldiers);else ev(kind==='karşı'?113:112,target.pos,r.amount,effect,lost,target.soldiers);
   if(!target.soldiers){target.out=true;ev(114,target.pos)}
@@ -61,7 +61,7 @@ export function runBattle({attacker,defender,tables,random,resolve=null,rounds=R
    if(k.overTime){t.status=t.status.filter(x=>!(x.id===e&&x.source===u.pos&&x.skill===s.id));t.status.push({id:e,...life,detail:d,row:s.row,level:s.level,value});return ev(67,u.pos,s.id,t.pos,e)}
    if(depth<3){fire(19,u,{other:t,effect:e},depth);fire(20,t,{other:u,effect:e},depth)}if(dodge(t,u))return;harm('yetenek',u,t,s.id,d,e,value);if(depth<3){fire(21,u,{other:t,effect:e},depth);if(alive(t))fire(22,t,{other:u,effect:e},depth)}return;
   }
-  if(k.kind==='iyileşme'){if(has(t,S.noHeal))return ev(223,u.pos,s.id,t.pos);const r=t.troop&&alive(t)&&resolve?.({kind:'iyileşme',source:snapshot(u),target:snapshot(t),skill:s.id,detail:d,effect:e,value,round});if(!r){if(t.troop)resolved=false;return}const back=r.lost;if(![r.amount,back].every(v=>Number.isSafeInteger(v)&&v>=0))throw Error('resolve tam sayı vermeli');t.soldiers+=back;return ev(46,u.pos,s.id,t.pos,r.amount,back,t.soldiers)}
+  if(k.kind==='iyileşme'){if(has(t,S.noHeal))return ev(223,u.pos,s.id,t.pos);const r=t.troop&&alive(t)&&resolve?.({kind:'iyileşme',source:snapshot(u),target:snapshot(t),army:friends(u).map(snapshot),skill:s.id,detail:d,effect:e,value,round});if(!r){if(t.troop)resolved=false;return}const back=r.lost;if(![r.amount,back].every(v=>Number.isSafeInteger(v)&&v>=0))throw Error('resolve tam sayı vermeli');t.soldiers+=back;return ev(46,u.pos,s.id,t.pos,r.amount,back,t.soldiers)}
   if(k.kind==='nitelik'){const bag=k.percent?t.percent:t.flat,v=k.sign*value,a=d.effect_param;const old=t.mods.findIndex(m=>m.source===u.pos&&m.skill===s.id&&m.detail===d.detail_id);if(old>=0){const m=t.mods[old];m.bag[m.attribute]-=m.value;t.mods.splice(old,1)}const total=()=>((t.attributes[a]||0)+(t.flat[a]||0))*(1+(t.percent[a]||0)/100),before=total();bag[a]=(bag[a]||0)+v;t.mods.push({...life,detail:d.detail_id,effect:e,param:a,attribute:a,value:v,percent:k.percent,bag});return ev(k.sign>0?(k.percent?38:37):(k.percent?42:41),u.pos,s.id,t.pos,a,r2(value),...(k.percent?[r2(Math.abs(total()-before))]:[]),r2(total()))}
   if(k.kind==='hasar değiştirici'||k.kind==='iyileşme değiştirici'){t.mods=t.mods.filter(m=>!(m.source===u.pos&&m.skill===s.id&&m.detail===d.detail_id));t.mods.push({...life,detail:d.detail_id,effect:e,param:d.effect_param,value:k.sign*value,side:k.side,scope:k.scope});const id=modifierEvent(k);return id?ev(id,u.pos,s.id,t.pos,d.effect_param||0,Math.round(value*100)/100):ev(20,t.pos,s.id)}
   if(k.kind==='alt yetenek'){const id=d.constant_param,row=tables.skill[id];if(!row||depth>=5)return miss(row?'iç içe alt yetenek':'alt yetenek '+id);return cast(u,{id,level:Math.min(s.level,row.max_level),row},{...ctx,only:t},depth+1)}
