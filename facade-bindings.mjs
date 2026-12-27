@@ -38,6 +38,7 @@ export const FACADE_BINDINGS=new Map([
  b(55016,'d6a85333',['015ab744',3,123]),
  b(55013,'4f0bac79',['284531c3',1,0],['feda3ae4',1,0])
 ]);
+// Tex1 normal haritası: yalnız building_fancy_extend_v8 kullanan 55005/0 (f05c68a1) ve 35008/1 (8cda4510). Teğet tabanıyla birlikte city-ground.mjs okur.
 // Eksik yüzeyleri inceleme kataloğundan tamamlar; katalogda hazır yüzeylere özgün alfa kuralını ekler. Çelişki varsa katalog kullanılmaz.
 export function bindFacade(model,review){
  const slots=FACADE_BINDINGS.get(model.facade+':'+model.meshHash);if(!slots)return model;

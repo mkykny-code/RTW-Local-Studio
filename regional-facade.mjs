@@ -1,4 +1,5 @@
-import {bindFacade,FACADE_BINDINGS} from './facade-bindings.mjs?v=2';
+import {bindFacade,FACADE_BINDINGS} from './facade-bindings.mjs?v=3';
+import {loadCityGround,clearCityGround} from './city-ground.mjs?v=1';
 import {MOUNT_DOOM,loadMountDoom} from './mount-doom.mjs?v=1';
 async function decodeImage(bytes){const image=await createImageBitmap(new Blob([bytes],{type:'image/png'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});try{const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const x=c.getContext('2d');x.drawImage(image,0,0);return x.getImageData(0,0,c.width,c.height)}finally{image.close()}}
 export function selectRegionalFacade(index,origin){
@@ -13,7 +14,7 @@ export function selectRegionalFacade(index,origin){
 }
 const catalogs=new WeakMap();
 const mounts=new WeakMap();
-export function clearFacadeCatalog(request){catalogs.delete(request);mounts.delete(request)}
+export function clearFacadeCatalog(request){catalogs.delete(request);mounts.delete(request);clearCityGround(request)}
 export async function loadRegionalFacade(request,origin,cache=null,decode=decodeImage){
  let task=catalogs.get(request);if(!task){task=(async()=>{const response=await request('/contents/catalog/regional-facade-index.json',{headers:{Accept:'application/vnd.github.raw+json'}});if(!response.ok)throw Error('Kale kataloğu HTTP '+response.status);return response.json()})();catalogs.set(request,task)}let index;try{index=await task}catch(e){if(catalogs.get(request)===task)catalogs.delete(request);throw e}
  const selected=selectRegionalFacade(index,origin);if(!selected)return null;
@@ -38,5 +39,6 @@ export async function loadRegionalFacade(request,origin,cache=null,decode=decode
  }
  const glb=(await verified(model.uv,model.uv.path,16*1024*1024)).buffer,slots=[],failedSlots=[];
  for(const s of model.slots){const t=s.texture;try{slots.push({primitive:s.primitive,width:t.width,height:t.height,shadow:s.shadow===true,alphaTest:s.alphaTest??.5,bytes:await verified(t,'catalog/rgba-preview/'+t.hash+'.png',32*1024*1024)})}catch(e){failedSlots.push(s.primitive);console.warn('Kale dokusu doğrulanamadı',s.primitive,e.message)}}
- return {placement,glb,slots,count,failedSlots};
+ let ground=null;try{ground=await loadCityGround(request,placement.facade,hash,cache)}catch(e){console.warn('Şehir arazisi okunamadı',e.message)}
+ return {placement,glb,slots,count,failedSlots,ground};
 }
