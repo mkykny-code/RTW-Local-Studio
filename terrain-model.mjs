@@ -19,3 +19,29 @@ export function hasUV(geometry){
  for(let i=0;i<uv.count;i++)if(!Number.isFinite(uv.getX(i))||!Number.isFinite(uv.getY(i)))return false;
  return true;
 }
+
+// Instance bounds belong to the original (uncompacted) matrix list.
+// Compact only when the visible set changes. A single draw call is retained per primitive.
+export function visibilityBatch(THREE,mesh){
+ const attr=mesh.instanceMatrix,source=attr.array.slice(),m=new THREE.Matrix4();
+ if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere();
+ const spheres=Array.from({length:attr.count},(_,i)=>{
+  m.fromArray(source,i*16);
+  return mesh.geometry.boundingSphere.clone().applyMatrix4(m);
+ });
+ const prior=Int32Array.from(spheres,(_,i)=>i);
+ return frustum=>{
+  let n=0,changed=false;
+  for(let i=0;i<spheres.length;i++){
+   if(!frustum.intersectsSphere(spheres[i]))continue;
+   if(prior[n]!==i){
+    prior[n]=i;changed=true;
+    attr.array.set(source.subarray(i*16,i*16+16),n*16);
+   }
+   n++;
+  }
+  if(changed)attr.needsUpdate=true;
+  mesh.count=n;mesh.visible=n>0;
+  return n;
+ };
+}
