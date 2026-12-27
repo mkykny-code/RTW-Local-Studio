@@ -48,10 +48,10 @@ for(const [label,options] of [['masaüstü',{viewport:{width:1100,height:900}}],
  const two=await flat(),want=await expected(1071.5,1071.5,1900);geography(label+' 2B',two);
  check(label+' 2B piksel = dönüşüm',two.every((p,i)=>p&&Math.hypot(p[0]-want[i][0],p[1]-want[i][1])<.003));
  const canvas=page.locator('canvas').first();await canvas.scrollIntoViewIfNeeded();const box=await canvas.boundingBox();
- // Dokun: Andrast'ın üstüne basınca Andrast'ın koordinatı seçilir.
+ // Dokun: Andrast'ın koordinatı seçilir. WebKit dokunmayı tam piksele yuvarlar; pay 1,5 CSS pikselidir.
  const tap=async(x,y)=>options.hasTouch?page.touchscreen.tap(x,y):page.mouse.click(x,y);
  await tap(box.x+want[5][0]*box.width,box.y+want[5][1]*box.height);const picked=(await page.evaluate(()=>window.info())).match(/^X (\d+) \/ Y (\d+) \| WID (\d+) \| Ham değer (\d+)/);
- check(label+' dokunma Andrast’ı seçer',!!picked&&Math.hypot(picked[1]-1063,picked[2]-350)<6&&picked[4]==='6',picked?.[0]);
+ check(label+' dokunma Andrast’ı seçer',!!picked&&Math.hypot(picked[1]-1063,picked[2]-350)<=1.5*1900/box.width&&picked[4]==='6',picked?.[0]);
  // Yakınlaştır ve dört yöne sürükle: içerik parmağı izler.
  await page.evaluate(()=>{const s=[...document.querySelectorAll('select')].find(e=>[...e.options].some(o=>o.value==='10630350'));s.value='10630350';window.go=[...document.querySelectorAll('button')].find(b=>/Detaylı dünya|Şehre git/.test(b.textContent))});
  await page.evaluate(()=>{const z=document.querySelector('input[type=range]');z.value='2';z.dispatchEvent(new Event('input',{bubbles:true}))});await page.waitForTimeout(150);
