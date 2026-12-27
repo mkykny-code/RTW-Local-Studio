@@ -1,0 +1,94 @@
+import {campaign,readCampaignTables,targetId,nextEvent,encounter} from './map-campaign.mjs';
+export async function openCampaign(host,request,home,point,onChange,language='tr'){
+ const tables=await readCampaignTables(request,language);
+ const tr=language!=='en',t=(a,b)=>tr?a:b;
+ const el=(tag,s='')=>{const e=document.createElement(tag);e.textContent=s;return e};
+ const status=el('p'),body=el('div'),setup=el('div');
+ status.setAttribute('role','status');
+ const button=(label,fn,disabled=false)=>{
+  const b=el('button',label);b.type='button';b.disabled=disabled;
+  b.onclick=()=>{try{fn()}catch(e){status.textContent=e.message}};return b;
+ };
+ const label=(parent,title,input)=>{const l=el('label',title+' ');l.append(input);parent.append(l);return input};
+ const list=(parent,title,options)=>{
+  const s=el('select');s.style.maxWidth='100%';
+  for(const [value,name] of options)s.add(new Option(name,String(value)));
+  return label(parent,title,s);
+ };
+ const number=(parent,title,value,max=100000)=>{
+  const n=el('input');n.type='number';n.min=1;n.max=max;n.step=1;n.value=value;n.style.width='6em';return label(parent,title,n);
+ };
+ const group=title=>{const f=el('fieldset');f.style.minWidth='0';f.append(el('legend',title));body.append(f);return f};
+ const faction=list(setup,t('Fraksiyon','Faction'),Object.values(tables.faction).filter(f=>f.open_status===1).map(f=>[f.faction_id,f.name]));
+ const hero=list(setup,t('Komutan','Commander'),Object.values(tables.hero).filter(h=>h.is_release&&h.require_influence_level).map(h=>[h.heroid,h.name]));
+ let session;
+ function start(){
+  const heroid=Number(hero.value),data=localStorage.getItem('rtw-commander-desk-v1-'+heroid);
+  const level=data?JSON.parse(data).level:1;
+  if(!Number.isInteger(level)||level<1||level>50)throw Error(t('Komutan seviyesi geçersiz','Invalid commander level'));
+  const c=campaign({tables,home:home.wid,factionId:Number(faction.value),heroid,level,storage:localStorage});
+  session=c;status.textContent=t('Şehir açıldı','City opened');render();
+ }
+ setup.append(button(t('Komutanı ata / kaydı aç','Assign / load save'),start));
+ host.replaceChildren(el('h3',(tr?home.nameTR:home.nameEN)||home.nameEN||String(home.wid)),setup,status,body);
+ function act(...args){
+  const r=session.act(...args);
+  status.textContent=r.ok?t('Kaydedildi','Saved'):r.reason+(r.max!==undefined?' · max '+r.max:'');
+  if(r.ok)render();
+ }
+ function render(){
+  const {realm,heroid}=session,v=realm.view(),commander=v.heroes[heroid];
+  body.replaceChildren();
+  const stock=group(t('Şehir ve üretim','City and production')+' · '+v.now+' s');
+  const names=tr?['Odun','Taş','Demir','Gıda']:['Wood','Stone','Iron','Food'];
+  stock.append(el('p',tables.faction[v.faction].name+' · '+tables.hero[heroid].name+' Lv.'+commander.level+' · '+t('Komuta','Command')+' '+commander.command+' · '+t('Zindelik','Vitality')+' '+commander.vitality));
+  stock.append(el('p',Object.values(v.resources).map((r,i)=>names[i]+' '+r.amount+' (+'+r.perHour+'/h)').join(' · ')+' · '+t('Altın','Gold')+' '+v.gold));
+  const next=nextEvent(v);
+  stock.append(button(t('Sonraki olay','Next event')+(isFinite(next)?' · '+(next-v.now)+' s':''),()=>act('advance',next),!isFinite(next)),button('+1 h',()=>act('advance',v.now+3600)),button(t('Vergi topla','Collect tax'),()=>act('collectTax'),!v.taxes.ready||!v.taxes.gold));
+  const build=group(t('İnşaat','Construction'));
+  const choices=Object.values(tables.build).filter(b=>b.city_type===1).map(b=>[b,realm.buildOption(b.build_id)]).sort((a,b)=>Number(b[1].ok)-Number(a[1].ok));
+  const pick=list(build,t('Bina','Building'),choices.map(([b,o])=>[b.build_id,b.name+' Lv.'+(v.builds[b.build_id]||0)+' · '+(o.ok?o.seconds+' s':o.reason)]));
+  const cost=el('p'),upgrade=button(t('İnşa et / yükselt','Build / upgrade'),()=>act('startBuild',+pick.value));
+  pick.onchange=()=>{const o=realm.buildOption(+pick.value);upgrade.disabled=!o.ok;cost.textContent=o.cost?Object.entries(o.cost).map(([k,n])=>k+' '+n).join(' · '):o.reason};
+  build.append(upgrade,cost);pick.onchange();
+  for(const q of v.building)build.append(button(t('İptal','Cancel')+' · '+tables.build[q.build].name+' '+(q.end-v.now)+' s',()=>act('cancelBuild',q.id)));
+  const train=group(t('Asker eğitimi','Training')+' · '+v.barracks.used+'/'+v.barracks.total);
+  const troop=list(train,t('Birlik','Unit'),v.unlocked.map(id=>[id,tables.troop[id].name+' · '+t('Irk','Race')+' '+tables.troop[id].race_id]));
+  const n=number(train,t('Asker','Soldiers'),1),trainButton=button(t('Eğit','Train'),()=>act('train',+troop.value,n.valueAsNumber)),limit=el('span');
+  troop.onchange=()=>{const o=realm.trainOption(+troop.value);n.max=o.max||0;trainButton.disabled=!o.ok;limit.textContent=o.ok?' Max '+o.max:o.reason};
+  train.append(trainButton,limit);troop.onchange();
+  for(const q of v.training)train.append(button(t('İptal','Cancel')+' · '+tables.troop[q.troop].name+' × '+q.soldiers+' · '+(q.end-v.now)+' s',()=>act('cancelTraining',q.id)));
+  const troops=group(t('Ordu','Army')),counts=[];
+  for(const [id,n] of Object.entries(v.troops)){
+   const field=number(troops,tables.troop[id].name+' / '+n,counts.length?0:1,n);field.min=0;counts.push([id,field]);
+  }
+  troops.append(button(t('Ordu kur','Form army'),()=>act('createArmy',heroid,Object.fromEntries(counts.map(([id,f])=>[id,f.valueAsNumber]).filter(([,v])=>v!==0))),!!v.armies.length||!counts.length));
+  for(const a of v.armies){
+   const row=group('#'+a.id+' · '+a.state+' · '+a.x.toFixed(1)+', '+a.y.toFixed(1));
+   row.append(el('p',Object.entries(a.troops).map(([id,n])=>tables.troop[id].name+' × '+n).join(' · ')));
+   if(a.march){row.append(el('p','→ '+a.march.to+' · '+(a.march.end-v.now)+' s'));continue}
+   const dest=point()??[home.x,home.y];
+   const x=number(row,'X',dest[0],2143),y=number(row,'Y',dest[1],2143);
+   const occupied=el('input');occupied.type='checkbox';label(row,t('Savunulan hedef','Defended target'),occupied);
+   const estimate=el('p');
+   const preview=()=>{try{const op=realm.marchOption(a.id,targetId(x.valueAsNumber,y.valueAsNumber));estimate.textContent=op.ok?t('Tahmini süre ','Estimated time ')+op.seconds+' s':op.reason}catch(e){estimate.textContent=e.message}};
+   x.oninput=y.oninput=preview;preview();
+   row.append(button(t('Haritadan seçili hedefi al','Use map target'),()=>{const pos=point();if(!pos)throw Error(t('Önce haritaya dokunun','Tap the map first'));[x.value,y.value]=pos;preview()}),estimate,
+    button(t('Yürüyüş başlat','March'),()=>act('march',a.id,targetId(x.valueAsNumber,y.valueAsNumber),{occupied:occupied.checked})),
+    button(t('Eve dön','Return home'),()=>act('march',a.id,home.wid),a.at===home.wid),
+    button(t('Orduyu dağıt','Disband'),()=>act('dissolve',a.id),a.at!==home.wid));
+   if(a.state==='savaş bekliyor'){
+    const sim=group(t('Deneysel karşılaşma · kayıt değişmez','Experimental encounter · no save changes'));
+    const classes=[['infantry',t('Piyade','Infantry')],['ranged',t('Okçu','Ranged')],['cavalry',t('Süvari','Cavalry')]];
+    const side=list(sim,t('Ordu varsayımı','Assumed army class'),classes),enemy=list(sim,t('Savunma','Defense'),classes),amount=number(sim,t('Rakip asker','Opponents'),1),result=el('p');
+    sim.append(button(t('Deneysel savaş raporu','Experimental battle report'),()=>{
+     const r=encounter(a,side.value,enemy.value,amount.valueAsNumber);
+     result.textContent=t('Deneysel sonuç ','Experimental outcome ')+r.winner+' · '+t('Kayıplar','Losses')+' '+r.attackerLosses[side.value]+' / '+r.defenderLosses[enemy.value];
+    }),result);
+   }
+  }
+  const journal=group(t('Olay raporu','Event report'));
+  for(const line of session.history().reverse())journal.append(el('div',line));
+  onChange(v.armies);
+ }
+}

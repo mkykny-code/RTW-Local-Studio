@@ -53,7 +53,23 @@ export async function openNativeMap({host,jobRequest,layers,markers=[],initialHa
  const game=createCityGame(cities),gamePanel=el('section'),gameStats=el('p'),gameMessage=el('p'),claim=el('button','Şehri yönet'),upgrade=el('button','Seviye yükselt'),recruit=el('button','10 asker eğit'),advance=el('button','Sonraki tur');
  const saveKey='rtw-studio-local-game-v1',saveStatus=el('p');let lastSave=null,saveBlocked=false;try{const saved=localStorage.getItem(saveKey);if(saved!==null){if(!cities.length||saved.length>262144||!game.restore(JSON.parse(saved))){saveBlocked=true;saveStatus.textContent='Kayıt yüklenemedi; eski kayıt korunuyor.'}else{lastSave=JSON.stringify(game.snapshot());saveStatus.textContent='Yerel oyun kaydı geri yüklendi.'}}}catch{saveBlocked=true;saveStatus.textContent='Yerel kayıt okunamadı; oturum içi oyun kullanılabilir.'}
  function saveGame(){if(saveBlocked||!cities.length)return;try{const next=JSON.stringify(game.snapshot());if(next!==lastSave){localStorage.setItem(saveKey,next);lastSave=next;saveStatus.textContent='Oyun bu tarayıcıya kaydedildi.'}}catch{saveStatus.textContent='Yerel kayıt yazılamadı; oyun yalnız bu oturumda.'}}
- const target=el('select'),marchBtn=el('button','10 asker gönder'),marchStats=el('p');target.setAttribute('aria-label','Hedef şehir');for(const m of cities)target.add(new Option(m.nameTR||m.nameEN||String(m.wid),String(m.wid)));gamePanel.append(el('h3','Şehir yönetimi • Yerel prototip'),el('p','Deneysel kurallar; orijinal oyun ekonomisi değildir. Kayıt bu tarayıcıya özeldir.'),gameStats,claim,upgrade,recruit,advance,el('h4','Asker yürüyüşü'),target,marchBtn,marchStats,gameMessage,saveStatus);host.append(gamePanel);
+ const target=el('select'),marchBtn=el('button','10 asker gönder'),marchStats=el('p');target.setAttribute('aria-label','Hedef şehir');for(const m of cities)target.add(new Option(m.nameTR||m.nameEN||String(m.wid),String(m.wid)));gamePanel.append(el('h3','Şehir yönetimi • Yerel prototip'),el('p','Deneysel kurallar; orijinal oyun ekonomisi değildir. Kayıt bu tarayıcıya özeldir.'),gameStats,claim,upgrade,recruit,advance,el('h4','Asker yürüyüşü'),target,marchBtn,marchStats,gameMessage,saveStatus);const oldMode=el('details'),campaignHost=el('section'),campaignBody=el('div'),openRealm=el('button','Şehir ve ordu yönetimi / Campaign'),language=el('select');
+ language.setAttribute('aria-label','Sefer dili / Campaign language');language.add(new Option('Türkçe','tr'));language.add(new Option('English','en'));
+ oldMode.append(el('summary','Yerel tur prototipi · ayrı kayıt'),gamePanel);
+ let activeArmies=[];
+ campaignHost.append(openRealm,language,campaignBody);host.append(campaignHost,oldMode);
+ openRealm.disabled=!cities.length;
+ openRealm.onclick=async()=>{
+  const selected=cities.find(m=>String(m.wid)===city.value);if(!selected)return;
+  openRealm.disabled=true;language.disabled=true;
+  try{
+   const {openCampaign}=await import('./map-campaign-ui.mjs');
+   const container=el('div');
+   await openCampaign(container,jobRequest,selected,()=>selectedPoint,armies=>{activeArmies=armies;draw()},language.value);
+   activeArmies=[];campaignBody.replaceChildren(container);draw();
+  }catch(e){campaignBody.prepend(el('p',e.message))}
+  finally{openRealm.disabled=false;language.disabled=false}
+ };
  function refreshGame(){const m=cities.find(c=>String(c.wid)===city.value),s=game.state(city.value),c=s.city;gameStats.textContent=(m?.nameTR||m?.nameEN||m?.wid||'Şehir seç')+' | Tur '+s.turn+' | Yönetilen '+s.owned+(c?' | Seviye '+c.level+' | Odun '+c.wood+' | Taş '+c.stone+' | Gıda '+c.food+' | Asker '+c.troops:' | Yönetilmiyor');claim.disabled=!m||!!c;upgrade.disabled=!c||c.level>=10||c.wood<40*c.level||c.stone<40*c.level;recruit.disabled=!c||c.food<30||c.troops>=10000;advance.disabled=!s.owned;marchBtn.disabled=!c||c.troops<10||city.value===target.value||!target.value;marchStats.textContent=game.movements().map(m=>{const dest=cities.find(c=>String(c.wid)===m.to);return m.count+' asker → '+(dest?.nameTR||dest?.nameEN||m.to)+' | '+m.remaining+' tur'}).join(' / ')||'Yürüyüşte asker yok.';saveGame();if(typeof updateRegionalGame==='function')updateRegionalGame();}
  city.addEventListener('change',()=>{gameMessage.textContent='';refreshGame()});claim.onclick=()=>{gameMessage.textContent=game.claim(city.value)?'Şehir yönetimi başladı.':'İşlem yapılamadı.';refreshGame();draw()};upgrade.onclick=()=>{gameMessage.textContent=game.upgrade(city.value)?'Şehir yükseltildi.':'Yetersiz kaynak veya seviye sınırı.';refreshGame()};recruit.onclick=()=>{gameMessage.textContent=game.recruit(city.value)?'10 asker eğitildi.':'İşlem yapılamadı.';refreshGame()};advance.onclick=()=>{game.advance();gameMessage.textContent='Kaynak üretimi ve asker hareketi tamamlandı.';refreshGame();draw()};target.onchange=refreshGame;marchBtn.onclick=()=>{gameMessage.textContent=game.march(city.value,target.value,10)?'Askerler yola çıktı.':'Yürüyüş başlatılamadı.';refreshGame();draw()};refreshGame();
 
@@ -72,6 +88,15 @@ export async function openNativeMap({host,jobRequest,layers,markers=[],initialHa
   if(regionVisible&&regionMask)ctx.drawImage(regionMask,x-span/2,y-span/2,span,span,0,0,canvas.width,canvas.height);
   if(overlay!=='none'){
    for(const m of (overlay==='structures'?structures:cities)){const px=((m.x-1)-(x-span/2))*canvas.width/span,py=((m.y-1)-(y-span/2))*canvas.height/span;if(px<0||py<0||px>960||py>960)continue;ctx.beginPath();ctx.arc(px,py,span<600?5:3,0,2*Math.PI);ctx.fillStyle=m.city_type===8?(game.state(m.wid).city?'#63dc9c':'#eaca8c'):'#9dd9eb';ctx.fill();if(m.city_type===8&&(span<450||String(m.wid)===city.value)){ctx.font='13px system-ui';ctx.strokeStyle='#17251d';ctx.lineWidth=3;const label=m.nameTR||m.nameEN||String(m.wid);ctx.strokeText(label,px+7,py-6);ctx.fillStyle='#f7e8bd';ctx.fillText(label,px+7,py-6);ctx.lineWidth=1}}
+  }
+  for(const a of activeArmies){
+   const project=(u,v)=>[(u-1-x+span/2)*960/span,(v-1-y+span/2)*960/span];
+   const [px,py]=project(a.x,a.y);ctx.save();
+   if(a.march){
+    const [tx,ty]=project(Math.floor(a.march.to/10000),a.march.to%10000);
+    ctx.setLineDash([8,5]);ctx.strokeStyle='#ffdf88';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(tx,ty);ctx.stroke();ctx.setLineDash([]);
+   }
+   ctx.beginPath();ctx.arc(px,py,6,0,2*Math.PI);ctx.fillStyle='#ffdf88';ctx.fill();ctx.strokeStyle='#153337';ctx.stroke();ctx.restore();
   }
   for(const m of game.movements()){const px=(m.x-1-(x-span/2))*canvas.width/span,py=(m.y-1-(y-span/2))*canvas.height/span;if(px<0||py<0||px>960||py>960)continue;ctx.fillStyle='#f3a54c';ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fill();ctx.font='12px system-ui';ctx.fillText(String(m.count),px+7,py-5)}
   ctx.strokeStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.moveTo(470,480);ctx.lineTo(490,480);ctx.moveTo(480,470);ctx.lineTo(480,490);ctx.stroke();
