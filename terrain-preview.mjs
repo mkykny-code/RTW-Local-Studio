@@ -54,12 +54,14 @@ export async function loadTerrainPreview(region,request,cache,{maxTextures=128,c
  const canvas=document.createElement('canvas');canvas.width=canvas.height=23*64;const ctx=canvas.getContext('2d');if(!ctx)return null;
  // Çözülen PNG tek bir atlasa 64 px olarak kopyalanıp bırakılır; bellekte en çok `concurrency` açık görüntü kalır.
  const atlas=document.createElement('canvas');atlas.width=16*64;atlas.height=Math.max(1,Math.ceil(plan.chosen.length/16))*64;const ax=atlas.getContext('2d');if(!ax)return null;
- const slots=new Map();let next=0;
+ const normalAtlas=document.createElement('canvas');normalAtlas.width=atlas.width;normalAtlas.height=atlas.height;const nx=normalAtlas.getContext('2d');
+ const normalSlots=new Set(),slots=new Map();let next=0;
  const worker=async()=>{while(next<plan.chosen.length){const slot=next++,r=plan.chosen[slot];let url='';
   try{
    const bytes=await loadPng(r,request,cache);url=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));
    const img=new Image();img.src=url;await img.decode();if(img.naturalWidth!==512||img.naturalHeight!==256)throw Error('PNG dimensions');
    const p=[slot%16*64,Math.floor(slot/16)*64];ax.drawImage(img,0,0,256,256,...p,64,64);slots.set(r.id,p); // sol yarı renk, sağ yarı normal haritası
+   if(nx){nx.drawImage(img,256,0,256,256,...p,64,64);normalSlots.add(r.id)}
   }catch(e){console.warn('Terrain preview texture skipped',r.id,e.message)}finally{if(url)URL.revokeObjectURL(url)}
  }};
  const workerCount=Number.isFinite(concurrency)?Math.max(1,Math.min(8,Math.floor(concurrency))):4;
@@ -78,14 +80,20 @@ export async function loadTerrainPreview(region,request,cache,{maxTextures=128,c
    const picture=composeGround({minX:plan.minX,minY:plan.minY,width:23,height:23},typeAt,ground,'color',{pieces,tile:id=>pixels.get(id),blend});
    if(picture.unknown.length||picture.missing.length)throw Error('Özgün arazi verisi eksik: '+picture.unknown.length+'/'+picture.missing.length);
    ctx.putImageData(new ImageData(picture.data,canvas.width,canvas.height),0,0);
-   atlas.width=atlas.height=0;
-   return {canvas,covered:covered.size,textureCount:slots.size,incompleteBases:incomplete.size,biomeOverlays:picture.overlays,name:'Özgün zemin + biyom alfa geçişleri '+picture.overlays+'; kaynak arazisi '+covered.size+'/529 kare; eksik yapı türü '+incomplete.size};
+   let normalData=null;
+   if(nx&&pieces.every(p=>normalSlots.has(p.id)))try{
+    const normals=new Map();for(const p of pieces)if(!normals.has(p.id))normals.set(p.id,nx.getImageData(...slots.get(p.id),64,64).data);
+    const normal=composeGround({minX:plan.minX,minY:plan.minY,width:23,height:23},typeAt,ground,'normal',{pieces,tile:id=>normals.get(id),blend});
+    if(!normal.unknown.length&&!normal.missing.length)normalData=new Uint8Array(normal.data.buffer,normal.data.byteOffset,normal.data.byteLength);
+   }catch(e){console.warn('Normal haritası adayı kullanılamadı',e.message)}
+   atlas.width=atlas.height=normalAtlas.width=normalAtlas.height=0;
+   return {canvas,normalData,covered:covered.size,textureCount:slots.size,incompleteBases:incomplete.size,biomeOverlays:picture.overlays,name:'Özgün zemin + biyom alfa geçişleri '+picture.overlays+'; kaynak arazisi '+covered.size+'/529 kare; eksik yapı türü '+incomplete.size};
   }
  }catch(e){console.warn('Özgün biyom paketi kullanılamadı; aday görünüm korunuyor',e.message)}
  covered.clear();
  // Bir yapının tek dokusu bile eksikse yarım yapı çizme.
  const incompleteBases=new Set(plan.pieces.filter(p=>!slots.has(p.id)).map(p=>p.base));
  for(const p of plan.pieces){const s=slots.get(p.id);if(!s||incompleteBases.has(p.base))continue;const [x,y]=terrainCanvasPosition(p,plan);ctx.drawImage(atlas,...s,64,64,x,y,64,64);covered.add(p.x+','+p.y)}
- atlas.width=atlas.height=0;
+ atlas.width=atlas.height=normalAtlas.width=normalAtlas.height=0;
  return {canvas,covered:covered.size,textureCount:slots.size,incompleteBases:incompleteBases.size,name:'Orijinal arazi parçaları '+covered.size+'/529 kare, '+slots.size+'/'+plan.uniqueTextures+' doku; eksik yapı türü '+incompleteBases.size+'; kenar geçişi (alfa) henüz uygulanmadı'};
 }
