@@ -1,3 +1,4 @@
+import {income,dispatch,deliver,occupy,validateExtra,fieldTile} from './map-campaign-land.mjs';
 import {createRealm} from './realm.mjs';
 import {resolveBattle,CLASSES} from './battle-prototype.mjs';
 export const tableNames=['build','build_level','faction','troop','hero'];
@@ -36,20 +37,37 @@ export function nextEvent(v){
 }
 export function campaign({tables,home,factionId,heroid,level,storage}){
  const key=['rtw-campaign-v1',home,factionId,heroid].join('-');
- const realm=createRealm({tables,home,factionId,heroes:[{heroid,level}],now:0});
+ const realm=createRealm({tables,home,factionId,heroes:[{heroid,level}],now:0,field:s=>income(tables,s)});
  let log=[],saved=storage.getItem(key);
  if(saved!==null){
   if(saved.length>500000)throw Error('Kayıt boyutu');
   const data=JSON.parse(saved);
   if(!data?.state?.heroes?.[heroid]||!Array.isArray(data.log)||data.log.length>30||!data.log.every(v=>typeof v==='string')||!realm.restore(data.state))throw Error('Geçersiz kayıt korundu');
+  validateExtra(tables,data.state,realm.view());
   log=data.log;
  }
+ const apply=s=>{if(!realm.restore(s))throw Error('Sefer durumu geçersiz')};
+ function execute(action,args){
+  const s=realm.snapshot(),q=s.supply;
+  if(action==='occupy'||action==='supply'){
+   const result=action==='occupy'?occupy(tables,s,realm.view(),args[0]):dispatch(tables,s,realm.view(),...args);
+   if(result.ok)apply(s);
+   return result;
+  }
+  if(q&&['march','dissolve','createArmy'].includes(action))return {ok:false,reason:'Önce takviye ulaşmalı'};
+  if(action==='advance'&&q&&q.end<=args[0]){
+   const events=realm.advance(q.end),state=realm.snapshot();
+   events.push(deliver(state));apply(state);
+   return events.concat(realm.advance(args[0]));
+  }
+  return realm[action](...args);
+ }
  function act(action,...args){
-  if(!['startBuild','cancelBuild','train','cancelTraining','createArmy','dissolve','march','collectTax','advance'].includes(action))throw Error('Geçersiz işlem');
+  if(!['occupy','supply','startBuild','cancelBuild','train','cancelTraining','createArmy','dissolve','march','collectTax','advance'].includes(action))throw Error('Geçersiz işlem');
   if(storage.getItem(key)!==saved)throw Error('Kayıt başka sekmede değişti. Yeniden açın.');
   const before=realm.snapshot(),old=log;
   try{
-   const result=realm[action](...args);
+   const result=execute(action,args);
    if(result.ok===false)return result;
    const rows=action==='advance'?result.map(e=>e.kind==='varış'?
     e.at+' s · #'+e.army+' → '+e.to+' · '+e.state:
@@ -57,11 +75,16 @@ export function campaign({tables,home,factionId,heroid,level,storage}){
     [before.now+' s · '+action+' '+JSON.stringify(args)+(result.end?' → '+result.end+' s':'')];
    log=[...log,...rows].slice(-30);
    const next=JSON.stringify({state:realm.snapshot(),log});
+   if(next.length>500000)throw Error('Kayıt boyutu');
    storage.setItem(key,next);saved=next;
    return {ok:true,result};
   }catch(e){log=old;realm.restore(before);throw e}
  }
- return {realm,act,history:()=>log.slice(),home,heroid};
+ function territory(){
+  const s=realm.snapshot();
+  return {fields:(s.fields??[]).map(x=>fieldTile(tables,x)),supply:s.supply,rates:income(tables,s)};
+ }
+ return {realm,act,territory,history:()=>log.slice(),home,heroid};
 }
 // An explicitly selected scenario. Neither resolveBattle nor this view changes campaign state.
 export function encounter(army,attackClass,defenseClass,count){
