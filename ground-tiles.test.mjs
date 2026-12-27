@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {deflateSync} from 'node:zlib';
 import {openGround,loadGround,planGround,composeGround,tileIndex,overlayPiece,biomeOf} from './ground-tiles.mjs';
-import {TILE} from './resland-blend.mjs';
+import {TILE,PACK_REF} from './resland-blend.mjs';
 // Yapay dokular: renk (tür·10, dilim, 0), normal (tür, dilim, 200). Oyun verisi değildir.
 const N=TILE*TILE,hash=b=>createHash('sha256').update(b).digest('hex'),parts=[];let size=0;const put=b=>{const at=size;parts.push(b);size+=b.length;return at},fill=(r,g,b)=>{const o=new Uint8Array(N*3);for(let i=0;i<N;i++)o.set([r,g,b],i*3);return o};
 const tiles=[];for(let type=1;type<=5;type++)for(let index=0;index<16;index++)tiles.push({type,index,color:put(fill(type*10,index,0)),normal:put(fill(type,index,200))});const masks=Array.from({length:9},(_,i)=>put(new Uint8Array(N).fill(i===4?255:i*10)));
@@ -20,5 +20,5 @@ test('normals use the same layout and resource pieces come last',()=>{const g=co
 test('unknown squares stay transparent and are listed',()=>{const g=composeGround(plan,(x,y)=>x===5?null:3,ground);assert.deepEqual(g.unknown,['5,9','5,10','5,11']);assert.deepEqual(at(g.data,5,9),[0,0,0,0]);assert.equal(at(g.data,6,9)[3],255)});
 test('incomplete or damaged packs are refused; a missing pack is null',async()=>{
  for(const bad of [null,{...catalog,version:2},{...catalog,bytes:3},{...catalog,masks:[1]},{...catalog,tiles:tiles.slice(1)},{...catalog,tiles:[...tiles.slice(1),tiles[1]]},{...catalog,tiles:[{...tiles[0],type:6},...tiles.slice(1)]}])assert.throws(()=>openGround(bad,raw));
- const files={'catalog/ground-tiles.json':Buffer.from(JSON.stringify(catalog)),'catalog/ground-tiles.bin.zlib':packed},serve=f=>async p=>{const b=f[p.replace('/contents/','')];return b?{ok:true,status:200,json:async()=>({encoding:'base64',content:Buffer.from(b).toString('base64')})}:{ok:false,status:404}};assert.equal((await loadGround(serve(files))).tiles.size,80);assert.equal(await loadGround(serve({})),null);
+ const files={'catalog/ground-tiles.json':Buffer.from(JSON.stringify(catalog)),'catalog/ground-tiles.bin.zlib':packed},serve=f=>async p=>{const b=f[p.replace('/contents/','').replace('?ref='+PACK_REF,'')];return b?{ok:true,status:200,json:async()=>({encoding:'base64',content:Buffer.from(b).toString('base64')})}:{ok:false,status:404}};assert.equal((await loadGround(serve(files))).tiles.size,80);assert.equal(await loadGround(serve({})),null);
 });

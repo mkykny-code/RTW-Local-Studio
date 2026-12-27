@@ -197,7 +197,7 @@ const yer=reslandHeights(plan2,plan.pieces,blend);            // kare başına 1
 - Satır arttıkça harita y'si artar; kuzey yukarı çevirmeyi bugünkü doku dönüşümü yapar.
 - `missing` doluysa parça atlanmıştır; uydurma renk koymayın.
 - Normal haritası: R = −eğim x, G = −eğim y, B = yukarı (Hüküm Dağı ile aynı).
-- `openResland`, `loadPack`, `TILE`, `PATCH`, `RESLAND_CATALOG` yardımcı adlardır.
+- `openResland`, `loadPack`, `PACK_REF` (paketin sabit commit'i; ana dalda aranmaz), `TILE`, `PATCH`, `RESLAND_CATALOG` yardımcı adlardır.
 
 ## Düz zemin ve biyom geçişleri: `ground-tiles.mjs`
 

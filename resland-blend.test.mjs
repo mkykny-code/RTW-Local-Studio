@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {deflateSync} from 'node:zlib';
-import {openResland,composeTiles,overGround,reslandHeights,loadResland,TILE,PATCH} from './resland-blend.mjs';
+import {openResland,composeTiles,overGround,reslandHeights,loadResland,PACK_REF,TILE,PATCH} from './resland-blend.mjs';
 // Yapay haritalar; oyun verisi değildir.
 const N=TILE*TILE,M=PATCH*PATCH,hash=b=>createHash('sha256').update(b).digest('hex');
 function pack(items){const raw=new Uint8Array(items.length*(N+2*M)),records=items.map((t,i)=>{const at=i*(N+2*M);raw.fill(t.alpha,at,at+N);raw.fill(t.mini??0,at+N,at+N+M);raw.set(t.height??new Uint8Array(M),at+N+M);return {id:t.id,lowest:0,highest:t.highest??0,alpha:at,mini:at+N,height:at+N+M}}),packed=deflateSync(raw);return {raw,packed,catalog:{version:1,path:'catalog/resland-blend.bin.zlib',bytes:raw.length,sha256:hash(raw),packedSha256:hash(packed),records}}}
@@ -20,6 +20,6 @@ test('heights add to the ground without doubling shared seams',()=>{
 });
 test('damaged catalogues are refused',()=>{const {catalog,raw}=pack([{id:1,alpha:1}]);for(const bad of [null,{...catalog,version:2},{...catalog,bytes:1},{...catalog,path:'x'},{...catalog,records:[...catalog.records,...catalog.records]},{...catalog,records:[{...catalog.records[0],height:raw.length}]},{...catalog,records:[{...catalog.records[0],highest:-1}]}])assert.throws(()=>openResland(bad,raw));assert.throws(()=>reslandHeights(plan,[],new Map(),new Float32Array(3)))});
 test('loader verifies both hashes and returns null when the pack is absent',async()=>{
- const p=pack([{id:1,alpha:5}]),serve=(files)=>async path=>{const b=files[path.replace('/contents/','')];return b?{ok:true,status:200,json:async()=>({encoding:'base64',content:Buffer.from(b).toString('base64')})}:{ok:false,status:404}},files={'catalog/resland-blend.json':Buffer.from(JSON.stringify(p.catalog)),'catalog/resland-blend.bin.zlib':p.packed};
+ const p=pack([{id:1,alpha:5}]),serve=(files)=>async path=>{const b=files[path.replace('/contents/','').replace('?ref='+PACK_REF,'')];return b?{ok:true,status:200,json:async()=>({encoding:'base64',content:Buffer.from(b).toString('base64')})}:{ok:false,status:404}},files={'catalog/resland-blend.json':Buffer.from(JSON.stringify(p.catalog)),'catalog/resland-blend.bin.zlib':p.packed};
  assert.equal((await loadResland(serve(files))).get(1).alpha[0],5);assert.equal(await loadResland(serve({})),null);const broken=Buffer.from(p.packed);broken[broken.length-1]^=1;await assert.rejects(loadResland(serve({...files,'catalog/resland-blend.bin.zlib':broken})),/SHA/);await assert.rejects(loadResland(async()=>({ok:false,status:500})),/500/);
 });
