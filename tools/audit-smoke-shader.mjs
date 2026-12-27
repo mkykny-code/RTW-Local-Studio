@@ -1,0 +1,24 @@
+// Kullanım: node tools/audit-smoke-shader.mjs <scenes3d.npk.part01.zip> <playwright yolu> [chrome yolu]
+// Özgün uvmapnew_nx piksel kodunu ve elle taşınan GLSL'i gerçek Chrome'da aynı girdiyle çizip bayt bayt karşılaştırır. Yalnız okur.
+import {execFileSync} from 'node:child_process';
+import {createRequire} from 'node:module';
+import {inflateSync,inflateRawSync} from 'node:zlib';
+import {MAP_FRAGMENT,mapShift} from '../volcano-effect.mjs';
+const [zip,pw,chrome='/usr/bin/google-chrome']=process.argv.slice(2);if(!zip||!pw)throw Error('Zip ve playwright yolu gerekli');
+const name=execFileSync('unzip',['-Z1',zip],{encoding:'utf8',maxBuffer:1<<26}).split('\n').find(n=>/40348327\.bin$/.test(n));let b=execFileSync('unzip',['-p',zip,name],{maxBuffer:1<<26});if(b[0]===0x78)b=inflateSync(b);
+// Splendor paketi sıradan bir zip'tir; merkez dizininden okunur.
+let source,p=b.readUInt32LE(b.lastIndexOf(Buffer.from('PK\x05\x06','latin1'))+16);while(b.readUInt32LE(p)===0x02014b50){const n=b.readUInt16LE(p+28),f=b.toString('latin1',p+46,p+46+n),o=b.readUInt32LE(p+42),s=b.readUInt32LE(p+20);if(f.endsWith('ForwardPassPS/0')){const a=o+30+b.readUInt16LE(o+26)+b.readUInt16LE(o+28),d=b.subarray(a,a+s);source=(b.readUInt16LE(p+10)?inflateRawSync(d):d).toString('utf8')}p+=46+n+b.readUInt16LE(p+30)+b.readUInt16LE(p+32)}
+if(!source)throw Error('Piksel kodu bulunamadı');
+const cases=[{speed:.15,dire_x:.1,dire_y:.5,intensity:20,angle_uv:.1,tiling_x:8,tiling_y:8,color:[.9373,.9569,.8078,1]},{dire_x:.5,dire_y:2,intensity:20,angle_uv:1,tiling_x:15,tiling_y:15,color:[.8392,.9804,.9686,1]},{speed:.15,dire_x:.1,dire_y:.5,intensity:1,angle_uv:.37,tiling_x:3,tiling_y:5,color:[.5,.2,.9,1]}].map((c,i)=>({...c,shift:mapShift(c,[0,7.25,151.5][i]),alpha:[.5,.5,1][i]}));
+const {chromium}=createRequire(import.meta.url)(pw),browser=await chromium.launch({executablePath:chrome,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),page=await browser.newPage();
+const out=await page.evaluate(({source,mine,cases})=>{
+ const S=256,c=document.createElement('canvas');c.width=c.height=S;const gl=c.getContext('webgl',{premultipliedAlpha:false,preserveDrawingBuffer:true}),sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o};
+ const prog=(f,v)=>{const P=gl.createProgram();gl.attachShader(P,sh(gl.VERTEX_SHADER,`precision highp float;attribute vec2 a;varying highp vec2 ${v};void main(){${v}=a*.5+.5;gl_Position=vec4(a,0.,1.);}`));gl.attachShader(P,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(P));return P};
+ const A=prog(source.replace(/precision mediump/g,'precision highp'),'var_TEXCOORD0'),B=prog('precision highp float;'+mine,'vMask');
+ let seed=7;const rnd=()=>(seed=seed*16807%2147483647)&255;for(let u=0;u<3;u++){const d=new Uint8Array(64*64*4).map(rnd);gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,64,64,0,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)}
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const draw=P=>{const l=gl.getAttribLocation(P,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,3);const o=new Uint8Array(S*S*4);gl.readPixels(0,0,S,S,gl.RGBA,gl.UNSIGNED_BYTE,o);return o};
+ return cases.map(k=>{const t=2*Math.PI*k.angle_uv,rgb=k.color.slice(0,3).map(x=>x*k.intensity);
+  gl.useProgram(A);let L=n=>gl.getUniformLocation(A,n);gl.uniform4f(L('ScalarUniformExpressions'),Math.cos(t),Math.sin(t),0,0);gl.uniform4fv(L('VectorUniformExpressions'),[...rgb,0,k.tiling_x,k.tiling_y,0,0,...k.shift,0,0]);gl.uniform1i(L('Tex1Sampler0'),0);gl.uniform1i(L('Tex2Sampler1'),1);gl.uniform1i(L('Tex3Sampler2'),2);gl.uniform1f(L('AlphaMtl'),k.alpha);const a=draw(A);
+  gl.useProgram(B);L=n=>gl.getUniformLocation(B,n);gl.uniform2f(L('u_turn'),Math.cos(t),Math.sin(t));gl.uniform2f(L('u_tile'),k.tiling_x,k.tiling_y);gl.uniform2f(L('u_shift'),...k.shift);gl.uniform3f(L('u_color'),...rgb);gl.uniform1i(L('t_mask'),0);gl.uniform1i(L('t_map'),1);gl.uniform1i(L('t_noise'),2);gl.uniform1f(L('AlphaMtl'),k.alpha);const b=draw(B);
+  let diff=0,max=0,lit=0;for(let i=0;i<a.length;i++){const e=Math.abs(a[i]-b[i]);if(e)diff++;if(e>max)max=e;if(a[i])lit++}return {kanal:a.length,dolu:lit,farkli:diff,enBuyuk:max}})},{source,mine:MAP_FRAGMENT,cases});
+await browser.close();for(const o of out)console.log(JSON.stringify(o));const ok=out.every(o=>o.enBuyuk<=1&&o.dolu>1000);console.log(ok?'GEÇTİ':'KALDI');process.exit(ok?0:1);
