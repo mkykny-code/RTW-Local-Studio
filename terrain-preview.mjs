@@ -37,10 +37,10 @@ async function loadPng(r,request,cache){
  return cache?cache.get(r.path+':'+r.sha256,load):load();
 }
 export async function loadTerrainPreview(region,request,cache,{maxTextures=128,concurrency=4}={}){
- const plan=planTerrainPreview(region,maxTextures);if(!plan?.chosen.length)return null;
+ const plan=planTerrainPreview(region,maxTextures);if(!plan)return null;
  const canvas=document.createElement('canvas');canvas.width=canvas.height=23*64;const ctx=canvas.getContext('2d');if(!ctx)return null;
  // Çözülen PNG tek bir atlasa 64 px olarak kopyalanıp bırakılır; bellekte en çok `concurrency` açık görüntü kalır.
- const atlas=document.createElement('canvas');atlas.width=16*64;atlas.height=Math.ceil(plan.chosen.length/16)*64;const ax=atlas.getContext('2d');if(!ax)return null;
+ const atlas=document.createElement('canvas');atlas.width=16*64;atlas.height=Math.max(1,Math.ceil(plan.chosen.length/16))*64;const ax=atlas.getContext('2d');if(!ax)return null;
  const slots=new Map();let next=0;
  const worker=async()=>{while(next<plan.chosen.length){const slot=next++,r=plan.chosen[slot];let url='';
   try{
@@ -51,7 +51,6 @@ export async function loadTerrainPreview(region,request,cache,{maxTextures=128,c
  }};
  const workerCount=Number.isFinite(concurrency)?Math.max(1,Math.min(8,Math.floor(concurrency))):4;
  await Promise.all(Array.from({length:Math.min(workerCount,plan.chosen.length)},worker));
- if(!slots.size)return null;
  const colors={1:'#4c7341',2:'#7e894d',3:'#d8e5eb',4:'#745b4a',5:'#c09f62'};
  for(const c of plan.cells){const [x,y]=terrainCanvasPosition(c,plan);ctx.fillStyle=colors[c.type]||'#414141';ctx.fillRect(x,y,64,64)}
  const covered=new Set();
