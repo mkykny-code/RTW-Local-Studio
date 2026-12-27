@@ -22,3 +22,21 @@ test('water contours respect unknown codes, tile bounds, north and full coverage
  }
  assert.equal(area,529);
 });
+test('all four bends preserve upward winding and share their entire cross-section',()=>{
+ for(const [code,h,v] of [[132,1,1],[130,-1,1],[133,1,-1],[131,-1,-1]]){
+  const cells=Array(529).fill(255);
+  cells[264]=code;cells[264+h]=h>0?115:110;cells[264+23*v]=v>0?105:100;
+  const {verts,indices}=roadMesh(cells);
+  const x=i=>verts[i*3],z=i=>verts[i*3+2];
+  assert.equal(indices.length/3,32+2*20);
+  for(let i=0;i<indices.length;i+=3){
+   const [a,b,c]=indices.slice(i,i+3);
+   assert((z(b)-z(a))*(x(c)-x(a))-(x(b)-x(a))*(z(c)-z(a))>0);
+  }
+  const ids=Array.from({length:verts.length/3},(_,i)=>i);
+  for(const k of [-.125,0,.125]){
+   assert.equal(ids.filter(i=>x(i)===h*.5&&z(i)===k).length,1);
+   assert.equal(ids.filter(i=>z(i)===-v*.5&&x(i)===k).length,1);
+  }
+ }
+});

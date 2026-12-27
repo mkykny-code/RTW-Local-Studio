@@ -26,6 +26,30 @@ export function roadMesh(codes){
    if(u>=0&&u<23&&v>=0&&v<23&&!(roadMask(codes[v*23+u])&(1<<((d+2)%4))))bits&=~(1<<d);
   }
   if(!bits)continue;
+  // Quarter-circle bend. The edge cross-sections share the same grid vertices
+  // as a straight strip. No tangent is inferred from an unconnected cell.
+  if([3,6,9,12].includes(bits)){
+   const dx=bits&1?1:-1,dz=bits&2?-1:1;
+   const cx=x*8+4+4*dx,cz=(22-y)*8+4+4*dz;
+   let prev;
+   for(let j=0;j<=8;j++){
+    const a=j*Math.PI/16;
+    const section=[3,4,5].map(radius=>{
+     if(!j)return vertex(cx-dx*radius,cz);
+     if(j===8)return vertex(cx,cz-dz*radius);
+     const i=verts.length/3;
+     verts.push((cx-dx*radius*Math.cos(a))/8-11.5,0,(cz-dz*radius*Math.sin(a))/8-11.5);
+     return i;
+    });
+    if(prev)for(let b=0;b<2;b++){
+     const p=prev[b],q=prev[b+1],r=section[b],s=section[b+1];
+     if(dx*dz>0)indices.push(p,r,q,r,s,q);
+     else indices.push(p,q,r,r,q,s);
+    }
+    prev=section;
+   }
+   continue;
+  }
   for(let z=0;z<8;z++)for(let u=0;u<8;u++){
    const a=u===3||u===4,b=z===3||z===4;
    if(!(a&&b||a&&(bits&(z<3?2:8))||b&&(bits&(u<3?4:1))))continue;
