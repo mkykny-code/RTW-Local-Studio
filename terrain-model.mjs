@@ -45,3 +45,31 @@ export function visibilityBatch(THREE,mesh){
   return n;
  };
 }
+
+// Blend only the skirt of an instanced model against the current regional atlas.
+// The original texture, alpha, UVs, silhouette and transform remain available.
+export function mountainSkirt(THREE,batch,texture,enabled){
+ const {mesh,local,center,bottom,scale}=batch;
+ const basis=new THREE.Matrix4().makeTranslation(-center.x,-bottom,-center.z).multiply(local);
+ const toTile=new THREE.Matrix4().makeScale(scale,scale,scale).multiply(basis);
+ const material=mesh.material.clone();
+ material.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,{hillToTile:{value:toTile},hillGround:{value:texture},hillBlend:enabled});
+  shader.vertexShader='uniform mat4 hillToTile; varying vec3 vHill; varying vec2 vGround;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+   vHill=(hillToTile * vec4(transformed,1.0)).xyz;
+   vec3 hillWorld=(modelMatrix * instanceMatrix * vec4(transformed,1.0)).xyz;
+   vGround=vec2(.5)+hillWorld.xz/23.0;
+   #include <project_vertex>`);
+  shader.fragmentShader='uniform sampler2D hillGround; uniform float hillBlend; varying vec3 vHill; varying vec2 vGround;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   #include <map_fragment>
+   float footprint=.8-max(abs(vHill.x),abs(vHill.z));
+   float fade=hillBlend*(1.-smoothstep(.005,.17,vHill.y)*smoothstep(.0,.16,footprint));
+   if(fade>0.)diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(hillGround,clamp(vGround,0.,1.)).rgb,fade);
+  `).replace('#include <normal_fragment_maps>',`
+   #include <normal_fragment_maps>
+   if(fade>0.)normal=normalize(mix(normal,mat3(viewMatrix)*vec3(0.,1.,0.),fade));
+  `);
+ };
+ material.customProgramCacheKey=()=> 'rtw-hill-skirt-v1';
+ mesh.material=material;
+}

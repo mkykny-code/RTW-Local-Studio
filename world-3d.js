@@ -1,4 +1,4 @@
-import {hasPositions,hasUV,visibilityBatch} from './terrain-model.mjs';
+import {hasPositions,hasUV,visibilityBatch,mountainSkirt} from './terrain-model.mjs';
 import {roadMesh,shoreMesh} from './terrain-routes.mjs';
 import {initialRegionPose} from './terrain-camera.mjs';
 import {surfaceSampler,reliefIndices} from './terrain-surface.mjs';
@@ -172,6 +172,15 @@ mesh.userData.textures.forEach(t=>cityMaps.add(t));scene.add(mesh);cityAsset.mat
  }
  if(overlays.size){host.insertBefore(overlayControls,renderer.domElement);note.textContent+=' | Su/yol/bölge ham kodları: temsili renk, 255 gizli; gerçek geometri değil.'}note.textContent+=' | Dağ alt yüzey çizim grubu: '+originalDraws+' → '+batches.length+' (instancing).';if(cityAsset)note.textContent+=' | '+cityAsset.placement.name+' (FacadeID '+cityAsset.placement.facade+'); konum ve boyut istemci kuralından (1 kare = 320 model birimi); '+(cityAsset.materialsApplied?'özgün malzeme bağı uygulandı':'kaplama eşleşmesi yok, nötr geometri'+(cityAsset.materialValidation?' (yüzey: '+cityAsset.materialValidation.meshCount+', doku yuvası: '+cityAsset.materialValidation.slotCount+', tekrar: '+cityAsset.materialValidation.duplicateSlots+')':''))+(cityAsset.count>1?' | '+cityAsset.count+' kaleden en yakın olanı gösteriliyor.':'.');if(warnings.length)note.textContent+=' | '+warnings.join(' · ');if(terrainMap)note.textContent+=' | Orijinal doku: '+terrain.name+'; konum eşlemesi ve tekrar ölçeği deneysel.';renderer.domElement.style.cssText='width:100%;display:block;touch-action:none';renderer.setPixelRatio(Math.min(devicePixelRatio,sample.records.length>16?1:1.5));const metrics=document.createElement('p'),quality=document.createElement('select'),qualityLabel=document.createElement('label');quality.setAttribute('aria-label','3D görüntü çözünürlüğü');for(const [name,v] of [['Ekonomi',.75],['Dengeli',1],['Yüksek',1.5]])quality.add(new Option(name,String(v)));quality.add(new Option('Otomatik · 30 FPS hedefi','auto'));
  const dpr=globalThis.devicePixelRatio||1,prefs=nav?.prefs??{};
+ const skirt={value:0};
+ const syncSkirt=()=>{skirt.value=prefs.skirt&&ground.material.map===terrainMap?1:0};
+ if(window&&terrain?.canvas&&terrainMap&&batches.length){
+  for(const batch of batches)mountainSkirt(THREE,batch,terrainMap,skirt);
+  const box=document.createElement('input'),label=document.createElement('label');
+  box.type='checkbox';box.checked=!!prefs.skirt;syncSkirt();
+  box.onchange=()=>{prefs.skirt=box.checked;syncSkirt();draw()};
+  label.append(box,document.createTextNode(' Dağ eteği geçişi · deneysel'));host.insertBefore(label,renderer.domElement);
+ }
  const ceiling=Math.min(dpr,sample.records.length>16?1:1.5);
  let adjust=resolutionPolicy(Math.min(1,ceiling),ceiling);
  quality.value=prefs.quality??(sample.records.length>16?'1':dpr>=1.5?'1.5':dpr>=1?'1':'0.75');renderer.setPixelRatio(quality.value==='auto'?adjust(null):Math.min(dpr,Number(quality.value)));qualityLabel.append('Çizim çözünürlüğü: ',quality);host.insertBefore(qualityLabel,renderer.domElement);host.insertBefore(metrics,renderer.domElement);const tick=frameMeter();
@@ -202,6 +211,6 @@ mesh.userData.textures.forEach(t=>cityMaps.add(t));scene.add(mesh);cityAsset.mat
   
   label.append(' Işık testi ',axis,light);host.insertBefore(label,renderer.domElement);
   normalToggle.checked=!!prefs.normal;axis.disabled=!normalToggle.checked;axis.onchange();applyNormal();
- }terrainToggle.onclick=()=>{ground.material.map=ground.material.map===terrainMap?groundMap:terrainMap;normalToggle.disabled=!terrainNormal||ground.material.map!==terrainMap;applyNormal()};if(reliefToggle&&prefs.relief){reliefToggle.checked=true;reliefToggle.onchange()}scaleInput.oninput=()=>{updateMountainScale(Number(scaleInput.value));draw()};const fit=()=>{const w=Math.max(280,host.clientWidth);renderer.setSize(w,420);camera.aspect=w/420;camera.updateProjectionMatrix();draw()};fit();resize=new ResizeObserver(fit);resize.observe(host);return {dispose,updateGame};
+ }terrainToggle.onclick=()=>{ground.material.map=ground.material.map===terrainMap?groundMap:terrainMap;normalToggle.disabled=!terrainNormal||ground.material.map!==terrainMap;syncSkirt();applyNormal()};if(reliefToggle&&prefs.relief){reliefToggle.checked=true;reliefToggle.onchange()}scaleInput.oninput=()=>{updateMountainScale(Number(scaleInput.value));draw()};const fit=()=>{const w=Math.max(280,host.clientWidth);renderer.setSize(w,420);camera.aspect=w/420;camera.updateProjectionMatrix();draw()};fit();resize=new ResizeObserver(fit);resize.observe(host);return {dispose,updateGame};
  }catch(e){dispose();throw e}
 }
