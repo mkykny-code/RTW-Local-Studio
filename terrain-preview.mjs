@@ -1,6 +1,19 @@
 import {candidates} from './terrain-candidate-index.mjs';
 import {buildVariantIndex,placeStructure} from './terrain-structure.mjs';
+import {loadGround,composeGround,biomeOf} from './ground-tiles.mjs';
+import {loadResland} from './resland-blend.mjs';
 export const {index:variantIndex,rejected}=buildVariantIndex(candidates);
+const packageCache=new WeakMap();
+async function terrainPackages(request){
+ let task=packageCache.get(request);
+ if(!task){task=Promise.all([loadGround(request),loadResland(request)]);packageCache.set(request,task)}
+ try{const pair=await task;if(pair.some(v=>!v)&&packageCache.get(request)===task)packageCache.delete(request);return pair}catch(e){if(packageCache.get(request)===task)packageCache.delete(request);throw e}
+}
+export function haloTypeAt(region,plan){
+ const h=region?.biomeHalo;
+ if(h?.width!==25||h.minX!==plan.minX-1||h.minY!==plan.minY-1||!Array.isArray(h.types)||h.types.length!==625)return null;
+ return (x,y)=>{if(!Number.isInteger(x)||!Number.isInteger(y)||x<h.minX||y<h.minY||x>=h.minX+25||y>=h.minY+25)return null;const v=h.types[(y-h.minY)*25+x-h.minX];return v===null||!Number.isInteger(v)||v<0||v>5?null:biomeOf(v)};
+}
 // Seçim yalnız çapaya bağlıdır; bu yüzden komşu pencereler ortak karelerde aynı sonucu verir.
 export function planTerrainPreview(region,maxTextures=128){
  if(region?.status!=='static-candidate'||!Array.isArray(region.cells)||region.cells.length!==529||!Array.isArray(region.structures)||!Number.isInteger(maxTextures)||maxTextures<1||maxTextures>128)return null;
@@ -54,6 +67,22 @@ export async function loadTerrainPreview(region,request,cache,{maxTextures=128,c
  const colors={1:'#4c7341',2:'#7e894d',3:'#d8e5eb',4:'#745b4a',5:'#c09f62'};
  for(const c of plan.cells){const [x,y]=terrainCanvasPosition(c,plan);ctx.fillStyle=colors[c.type]||'#414141';ctx.fillRect(x,y,64,64)}
  const covered=new Set();
+ // Özgün paketler ve doğrulanmış dış halka varsa renk katmanını gerçek biyom ve alfa maskeleriyle oluştur.
+ const typeAt=haloTypeAt(region,plan);
+ if(typeAt)try{
+  const [ground,blend]=await terrainPackages(request);
+  if(ground&&blend){
+   const incomplete=new Set(plan.pieces.filter(p=>!slots.has(p.id)||!blend.has(p.id)).map(p=>p.base));
+   const pieces=plan.pieces.filter(p=>!incomplete.has(p.base)),pixels=new Map();
+   for(const p of pieces){if(!pixels.has(p.id)){const s=slots.get(p.id);pixels.set(p.id,ax.getImageData(...s,64,64).data)}covered.add(p.x+','+p.y)}
+   const picture=composeGround({minX:plan.minX,minY:plan.minY,width:23,height:23},typeAt,ground,'color',{pieces,tile:id=>pixels.get(id),blend});
+   if(picture.unknown.length||picture.missing.length)throw Error('Özgün arazi verisi eksik: '+picture.unknown.length+'/'+picture.missing.length);
+   ctx.putImageData(new ImageData(picture.data,canvas.width,canvas.height),0,0);
+   atlas.width=atlas.height=0;
+   return {canvas,covered:covered.size,textureCount:slots.size,incompleteBases:incomplete.size,biomeOverlays:picture.overlays,name:'Özgün zemin + biyom alfa geçişleri '+picture.overlays+'; kaynak arazisi '+covered.size+'/529 kare; eksik yapı türü '+incomplete.size};
+  }
+ }catch(e){console.warn('Özgün biyom paketi kullanılamadı; aday görünüm korunuyor',e.message)}
+ covered.clear();
  // Bir yapının tek dokusu bile eksikse yarım yapı çizme.
  const incompleteBases=new Set(plan.pieces.filter(p=>!slots.has(p.id)).map(p=>p.base));
  for(const p of plan.pieces){const s=slots.get(p.id);if(!s||incompleteBases.has(p.base))continue;const [x,y]=terrainCanvasPosition(p,plan);ctx.drawImage(atlas,...s,64,64,x,y,64,64);covered.add(p.x+','+p.y)}
