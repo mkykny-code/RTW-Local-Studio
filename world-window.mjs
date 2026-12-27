@@ -31,10 +31,17 @@ export async function loadRegionWindow(request,x,y){
   const raw=new Uint8Array(r.bytes);let offset=0;const reader=new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
   try{for(;;){const {value,done}=await reader.read();if(done)break;if(offset+value.length>raw.length)throw Error('Açılmış boyut sınırı');raw.set(value,offset);offset+=value.length}}finally{await reader.cancel().catch(()=>{})}
   if(offset!==raw.length||await sha(raw)!==r.sha256)throw Error('Ham SHA');
-  return raw})();state.rasters.set(key,task)}let raw;try{raw=await task}catch(e){if(state.rasters.get(key)===task)state.rasters.delete(key);throw e}return {...cropWindow(raw,2143,2143,channels,x-1,y-1),sourceSha256:r.sha256};
+  return raw})();state.rasters.set(key,task)}let raw;try{raw=await task}catch(e){if(state.rasters.get(key)===task)state.rasters.delete(key);throw e}const row={...cropWindow(raw,2143,2143,channels,x-1,y-1),sourceSha256:r.sha256};
+  if(name==='map_river_data_0'){
+   row.halo=[];
+   for(let j=y-13;j<=y+11;j++)for(let i=x-13;i<=x+11;i++){
+    row.halo.push(i>=0&&j>=0&&i<2143&&j<2143?raw[i*2143+j]:255);
+   }
+  }
+  return row;
  };
  const ground=await load('map_mountain_data',2),sample=chooseCandidates(ground,bindings.records),records=[];
- for(const name of ['map_river_data_0','map_road_data','map_region_data']){const r=await load(name,1);records.push({name,sourceSha256:r.sourceSha256,codes:r.codes})}
+ for(const name of ['map_river_data_0','map_road_data','map_region_data']){const r=await load(name,1);records.push({name,sourceSha256:r.sourceSha256,codes:r.codes,halo:r.halo})}
  const hydro={origin:ground.origin,x0:ground.x0,y0:ground.y0,width:ground.width,height:ground.height,records};
  let materials=null;
  try{
