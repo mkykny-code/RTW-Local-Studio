@@ -35,11 +35,11 @@ export async function openCommanderDeskUI(host,request,options={}){
  progression.append(button('R25',()=>act(()=>desk.setRespect(respectThreshold(tables.hero[v.hero],tables.pay_skill_points,LIMITS.respectLevel))),v.respect.rank===25),
   button('Seviye 50',()=>act(()=>desk.setLevel(LIMITS.heroLevel)),v.level===50));
  progression.append(el('p',v.respect.next===null?'Sonraki saygı eşiği yok':'Sonraki saygı eşiği: '+v.respect.next+' | Eksik: '+v.respect.missing));body.append(progression);
- for(const t of v.titles){const group=el('fieldset');group.append(el('legend','Unvan '+t.index));for(const s of t.skills){const line=el('div');line.append(button((tables.skill[s.id]?.name||s.id)+' '+s.level+'/'+s.cap,()=>act(()=>desk.learn(s.id)),!s.canLearn));if(s.reason)line.append(el('span',' '+s.reason));group.append(line)}body.append(group)}
+ for(const t of v.titles){const group=el('fieldset');group.append(el('legend','Unvan '+t.index));for(const s of t.skills){const line=el('div');line.append(button((tables.multiple_effect[s.id]?.name||tables.skill[s.id]?.name||s.id)+' '+s.level+'/'+s.cap,()=>act(()=>desk.learn(s.id)),!s.canLearn));if(s.reason)line.append(el('span',' '+s.reason));group.append(line)}body.append(group)}
  for(const slot of v.slots){
   const group=el('fieldset'),pick=el('select'),sub=el('select');
   group.append(el('legend','Ekipman yuvası '+slot.position),el('p',slot.item?String(tables.equipment[slot.item.item]?.name||slot.item.item):'Boş'));
-  const label=(title,input)=>{const row=el('label',title+' ');row.append(input);group.append(row);input.style.maxWidth='100%';return row};
+  const label=(title,input)=>{const row=el('label',title+' ');row.append(input);group.append(row);input.setAttribute('aria-label',title);input.style.maxWidth='100%';return row};
   const options=desk.slotOptions(slot.position).filter(o=>o.ok);
   if(!options.length){group.append(el('p',slot.locked?'R1 ile açılır':'Uygun eşya bulunamadı'));body.append(group);continue}
   for(const o of options)pick.add(new Option(tables.equipment[o.item]?.name||o.item,String(o.item)));

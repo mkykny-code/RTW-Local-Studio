@@ -36,3 +36,9 @@ test('campaign shares the loaded hero and troop tables with the lazy combat edit
  assert.equal(result.hero,base.hero);assert.equal(result.troop,base.troop);
  for(const k of extraNames)assert.deepEqual(result[k],{1:{}});
 });
+test('load title and sub-effect translations from multiple_effect using the catalog key map',async()=>{
+ const rows=['db_data/cfg','locale/cfg/tr'].map((folder,i)=>({module:folder+'/tb_cfg_multiple_effect.py',path:'catalog/tables/table-0000000'+i+'.json',rows:1,status:'read'}));
+ const request=async path=>Response.json(path.endsWith('summary.json')?{tables:rows}:path.endsWith('1.json')?{rows:{12:['desc','Etki adı']},keyMap:{name:1},status:'read'}:{rows:{12:{name:'base'}},status:'read'});
+ const result=await readCampaignTables(request,'tr',['multiple_effect']);
+ assert.equal(result.multiple_effect[12].name,'Etki adı');
+});

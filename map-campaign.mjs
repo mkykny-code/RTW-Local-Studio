@@ -17,7 +17,7 @@ export async function readCampaignTables(request,language='tr',names=tableNames)
  };
  return Object.fromEntries(await Promise.all(names.map(async name=>{
   const path='/tb_cfg_'+name+'.py',d=await get('db_data/cfg'+path);
-  if(['hero','troop','faction','build','equipment','skill'].includes(name)){
+  if(['hero','troop','faction','build','equipment','skill','multiple_effect'].includes(name)){
    const labels=await get('locale/cfg/'+language+path).catch(()=>null);
    const col=labels?.keyMap?.name;
    if(Number.isInteger(col))for(const [id,row] of Object.entries(d.rows)){
