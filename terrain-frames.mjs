@@ -18,3 +18,18 @@ export function frameMeter() {
     return sample;
   };
 }
+
+// Demand-rendered scenes may sit idle. Require sustained samples before reallocating.
+export function resolutionPolicy(initial,ceiling){
+ let ratio=Math.min(initial,ceiling),low=0,high=0;
+ return fps=>{
+  if(!Number.isFinite(fps)||fps<=0){low=high=0;return ratio}
+  low=fps<27?low+1:0;
+  high=fps>=53?high+1:0;
+  if(low>=3||high>=6){
+   ratio=Math.min(ceiling,Math.max(.75,ratio+(low>=3?-.25:.25)));
+   low=high=0;
+  }
+  return ratio;
+ };
+}

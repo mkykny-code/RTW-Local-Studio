@@ -15,3 +15,16 @@ test('duplicate and reversed timestamps reset the sample',()=>{
  for(const t of [300,300,100,NaN])assert.equal(tick(t),null);
  assert.equal(tick(200),undefined);
 });
+import {resolutionPolicy} from './terrain-frames.mjs';
+test('resolution uses consecutive samples, resets on idle and respects bounds',()=>{
+ const adapt=resolutionPolicy(1,1.5);
+ for(const v of [18,21,null,26,26])assert.equal(adapt(v),1);
+ assert.equal(adapt(20),.75);
+ for(let i=0;i<6;i++)assert.equal(adapt(18),.75);
+ for(let i=0;i<5;i++)assert.equal(adapt(55),.75);
+ assert.equal(adapt(55),1);
+ for(let i=0;i<18;i++)adapt(58);
+ assert.equal(adapt(30),1.5);
+ const capped=resolutionPolicy(1,1);
+ for(let i=0;i<9;i++)assert.equal(capped(60),1);
+});
