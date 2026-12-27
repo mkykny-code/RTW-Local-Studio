@@ -45,6 +45,7 @@ export async function loadRegionWindow(request,x,y){
  };
  const [resources,landscape]=await Promise.all([read('catalog/scripts/map-3f178e9b-0.bin.zlib',9184898,'732783c37ee1d73b639af67ccc235319181aa25bef365e59b140f0f93d523bcb'),read('catalog/landscape-low-first.bin.zlib',4592449,'d95092f5b820b90ef1ee38428c940169ddc3871917ec37910bb3402d35e96b86')]);
  materials=buildTerrainRegion(resources,landscape,x,y);
+ if(materials){const width=25,minX=x-12,minY=y-12,types=[];for(let wy=minY;wy<minY+width;wy++)for(let wx=minX;wx<minX+width;wx++){types.push(wx<1||wy<1||wx>2143||wy>2143?null:landscape[(wx-1)*2143+wy-1])}materials.biomeHalo={minX,minY,width,types};}
  }catch(e){console.warn('Terrain candidates unavailable',e.message)}
  return {ground:{...ground,materials},sample,hydro};
 }
