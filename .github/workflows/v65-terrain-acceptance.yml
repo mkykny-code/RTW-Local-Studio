@@ -1,0 +1,18 @@
+name: V65 terrain integration acceptance
+on:
+  push:
+    branches: [fix/chatgpt-v65-color-atlas]
+permissions:
+  contents: read
+jobs:
+  terrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check and test original terrain integration
+        run: |
+          node --check terrain-preview.mjs
+          node --check ground-tiles.mjs
+          node --check resland-blend.mjs
+          node --test terrain-preview.test.mjs ground-tiles.test.mjs world-window.test.mjs
