@@ -21,7 +21,23 @@ export async function openCampaign(host,request,home,point,onChange,language='tr
  const group=title=>{const f=el('fieldset');f.style.minWidth='0';f.append(el('legend',title));body.append(f);return f};
  const faction=list(setup,t('Fraksiyon','Faction'),Object.values(tables.faction).filter(f=>f.open_status===1).map(f=>[f.faction_id,f.name]));
  const hero=list(setup,t('Komutan','Commander'),Object.values(tables.hero).filter(h=>h.is_release&&h.require_influence_level).map(h=>[h.heroid,h.name]));
- let session;
+ let session,extra;
+ const profile=el('div');
+ const loadDetails=async()=>{
+  const {battleTables}=await import('./map-campaign-battle.mjs');
+  if(!extra)extra=battleTables(request,tables,language).catch(e=>{extra=null;throw e});
+  return extra;
+ };
+ const edit=button(t('Komutan, yetenek ve ekipman','Commander, skills and equipment'),async()=>{
+  if(profile.childNodes.length){profile.replaceChildren();return}
+  hero.disabled=edit.disabled=true;
+  try{
+   const {openCommanderDeskUI}=await import('./commander-desk-ui.mjs');
+   await openCommanderDeskUI(profile,request,{tables:await loadDetails(),heroid:+hero.value});
+  }catch(e){status.textContent=e.message}finally{hero.disabled=edit.disabled=false}
+ });
+ hero.onchange=()=>profile.replaceChildren();
+ setup.append(edit,profile,el('p',t('Yeni sefer, komutan seviyesini atama anında kaydeder. Mevcut sefer kendi seviyesini korur.','A new campaign uses the current commander level. Existing campaigns keep their saved level.')));
  function start(){
   const heroid=Number(hero.value),data=localStorage.getItem('rtw-commander-desk-v1-'+heroid);
   const level=data?JSON.parse(data).level:1;
@@ -78,6 +94,33 @@ export async function openCampaign(host,request,home,point,onChange,language='tr
     button(t('Eve dön','Return home'),()=>act('march',a.id,home.wid),a.at===home.wid),
     button(t('Orduyu dağıt','Disband'),()=>act('dissolve',a.id),a.at!==home.wid));
    if(a.state==='savaş bekliyor'){
+    const flow=group(t('Tur sırası · hasarsız deneme','Turn order · no damage'));
+    const enemyHero=list(flow,t('Rakip komutan','Enemy commander'),Object.values(tables.hero).filter(h=>h.is_release&&h.require_influence_level).map(h=>[h.heroid,h.name]));
+    const enemyTroop=list(flow,t('Rakip birlik','Enemy unit'),Object.values(tables.troop).filter(r=>r.command_cost>0&&Array.isArray(r.troop_skill)).map(r=>[r.troop_id,r.name]));
+    enemyTroop.value=Object.keys(a.troops)[0];
+    const size=number(flow,t('Savunan asker','Defender count'),1),detail=el('div');
+    flow.append(el('p',t('Rakip aynı seviyede ve ekipmansız. Kayıplar ve kazanan hesaplanmaz.','Same level defender without equipment. No losses or winner calculated.')));
+    const replay=button(t('Tur sırasını göster','Show turn order'),async()=>{
+     replay.disabled=true;detail.replaceChildren();
+     try{
+      const {traceEncounter}=await import('./map-campaign-battle.mjs');
+      const data=await loadDetails(),saved=JSON.parse(localStorage.getItem('rtw-commander-desk-v1-'+heroid));
+      const r=traceEncounter({tables:data,army:a,level:commander.level,saved,defender:+enemyHero.value,troop:+enemyTroop.value,count:size.valueAsNumber});
+      detail.append(el('p',r.rounds+t(' tur · ',' rounds · ')+r.events+t(' olay · R',' events · R')+r.rank+' · '+r.equipment+t(' eşya · ',' items · ')+r.skills+t(' yetenek',' skills')));
+      const skipped=Object.keys(r.unsupported);
+      if(skipped.length||r.skipped)detail.append(el('p',t('Uygulanmayan bonus sayısı ve desteklenmeyen etkiler ','Skipped bonuses and unsupported effects ')+r.skipped+' · '+skipped.join(', ')));
+      let group,round;
+      for(const entry of r.actions){
+       if(round!==entry.round||!group){
+        group=el('details');round=entry.round;
+        group.append(el('summary',round?t('Tur ','Round ')+round:t('Ön tur','Pre-round')));detail.append(group);
+       }
+       group.append(el('div','#'+entry.unit+' · '+entry.events.join(' · ')));
+      }
+     }catch(e){detail.textContent=e.message}finally{replay.disabled=false}
+    });
+    for(const input of [enemyHero,enemyTroop,size])input.oninput=()=>detail.replaceChildren();
+    flow.append(replay,detail);
     const sim=group(t('Deneysel karşılaşma · kayıt değişmez','Experimental encounter · no save changes'));
     const classes=[['infantry',t('Piyade','Infantry')],['ranged',t('Okçu','Ranged')],['cavalry',t('Süvari','Cavalry')]];
     const side=list(sim,t('Ordu varsayımı','Assumed army class'),classes),enemy=list(sim,t('Savunma','Defense'),classes),amount=number(sim,t('Rakip asker','Opponents'),1),result=el('p');

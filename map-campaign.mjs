@@ -1,7 +1,7 @@
 import {createRealm} from './realm.mjs';
 import {resolveBattle,CLASSES} from './battle-prototype.mjs';
 export const tableNames=['build','build_level','faction','troop','hero'];
-export async function readCampaignTables(request,language='tr'){
+export async function readCampaignTables(request,language='tr',names=tableNames){
  const read=async path=>{
   const response=await request('/contents/'+path,{headers:{Accept:'application/vnd.github.raw+json'}});
   if(!response.ok)throw Error('HTTP '+response.status);
@@ -15,9 +15,9 @@ export async function readCampaignTables(request,language='tr'){
   if(!d.rows||d.status!==t.status||Object.keys(d.rows).length!==t.rows)throw Error('Tablo uyuşmazlığı · '+module);
   return d;
  };
- return Object.fromEntries(await Promise.all(tableNames.map(async name=>{
+ return Object.fromEntries(await Promise.all(names.map(async name=>{
   const path='/tb_cfg_'+name+'.py',d=await get('db_data/cfg'+path);
-  if(name!=='build_level'){
+  if(['hero','troop','faction','build','equipment','skill'].includes(name)){
    const labels=await get('locale/cfg/'+language+path).catch(()=>null);
    const col=labels?.keyMap?.name;
    if(Number.isInteger(col))for(const [id,row] of Object.entries(d.rows)){

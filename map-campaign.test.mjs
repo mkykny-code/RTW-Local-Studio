@@ -22,3 +22,17 @@ test('reject invalid catalog paths before transport',async()=>{
  await assert.rejects(readCampaignTables(async p=>{paths.push(p);return Response.json({tables:[{module:'db_data/cfg/tb_cfg_build.py',path:'../other'}]})}));
  assert.deepEqual(paths,['/contents/catalog/tables/summary.json']);
 });
+import {traceEncounter,extraNames,battleTables} from './map-campaign-battle.mjs';
+test('turn inspection only applies to a waiting army, without advancing a march',()=>{
+ const army={state:'yolda',hero:1,troops:{7:12}};
+ assert.throws(()=>traceEncounter({army,level:1}),/hedefe/);
+ assert.equal(army.state,'yolda');
+});
+test('campaign shares the loaded hero and troop tables with the lazy combat editor',async()=>{
+ const base={hero:{1:{}},troop:{7:{}}};
+ const rows=extraNames.map((n,i)=>({module:'db_data/cfg/tb_cfg_'+n+'.py',path:'catalog/tables/table-0000000'+i+'.json',rows:1,status:'read'}));
+ const request=async path=>Response.json(path.endsWith('summary.json')?{tables:rows}:{rows:{1:{}},status:'read'});
+ const result=await battleTables(request,base,'tr');
+ assert.equal(result.hero,base.hero);assert.equal(result.troop,base.troop);
+ for(const k of extraNames)assert.deepEqual(result[k],{1:{}});
+});
