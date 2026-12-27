@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {candidates,sourceBlob} from './terrain-candidate-index.mjs';
-import {planTerrainPreview,terrainCanvasPosition,haloTypeAt,variantIndex,rejected} from './terrain-preview.mjs';
+import {planTerrainPreview,terrainCanvasPosition,haloTypeAt,heightPreviewGrid,variantIndex,rejected} from './terrain-preview.mjs';
 import {buildTerrainRegion} from './terrain-region.mjs';
 const N=60;
 const world=list=>{const raw=new Uint8Array(N*N*2),land=new Uint8Array(N*N).fill(1);for(let i=0;i<N*N;i++)raw[2*i]=12;
@@ -21,3 +21,5 @@ test('adjacent windows agree on every shared cell',()=>{const list=[];for(let x=
 
 test('verified halo includes neighbours outside the preview, keeps zero biome and rejects invalid codes',()=>{const p=planTerrainPreview(region([]));const h={minX:p.minX-1,minY:p.minY-1,width:25,types:new Array(625).fill(1)};h.types[0]=0;h.types[1]=5;h.types[25]=9;h.types[624]=null;const at=haloTypeAt({biomeHalo:h},p);assert.equal(at(h.minX,h.minY),1);assert.equal(at(h.minX+1,h.minY),5);assert.equal(at(h.minX,h.minY+1),null);assert.equal(at(h.minX+24,h.minY+24),null);assert.equal(at(h.minX-1,h.minY),null);assert.equal(haloTypeAt({biomeHalo:{...h,minX:h.minX+1}},p),null);assert.equal(haloTypeAt({},p),null)});
 test('world coordinate validation rejects invalid cells before atlas allocation',()=>{const r=region([]);r.cells[0]={...r.cells[0],x:0};assert.equal(planTerrainPreview(r),null);r.cells[0]=null;assert.equal(planTerrainPreview(r),null)});
+
+test('resource relief grid preserves endpoints, north orientation and original units',()=>{const n=369,data=new Float32Array(n*n);data[0]=320;data[n-1]=640;data[(n-1)*n]=960;data[n*n-1]=1280;const g=heightPreviewGrid({width:n,height:n,data,raised:1,split:0});assert.equal(g.side,185);assert.equal(g.data[0],3);assert.equal(g.data[184],4);assert.equal(g.data[184*185],1);assert.equal(g.data[g.data.length-1],2);assert.equal(heightPreviewGrid({width:n,height:n,data,raised:0}),null);data[100]=NaN;assert.equal(heightPreviewGrid({width:n,height:n,data,raised:1}),null)});
