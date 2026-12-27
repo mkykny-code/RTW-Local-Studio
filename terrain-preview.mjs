@@ -53,7 +53,9 @@ export async function loadTerrainPreview(region,request,cache,{maxTextures=128,c
  const colors={1:'#4c7341',2:'#7e894d',3:'#d8e5eb',4:'#745b4a',5:'#c09f62'};
  for(const c of plan.cells){const [x,y]=terrainCanvasPosition(c,plan);ctx.fillStyle=colors[c.type]||'#414141';ctx.fillRect(x,y,64,64)}
  const covered=new Set();
- for(const p of plan.pieces){const s=slots.get(p.id);if(!s)continue;const [x,y]=terrainCanvasPosition(p,plan);ctx.drawImage(atlas,...s,64,64,x,y,64,64);covered.add(p.x+','+p.y)}
+ // Bir yapının tek dokusu bile eksikse yarım yapı çizme.
+ const incompleteBases=new Set(plan.pieces.filter(p=>!slots.has(p.id)).map(p=>p.base));
+ for(const p of plan.pieces){const s=slots.get(p.id);if(!s||incompleteBases.has(p.base))continue;const [x,y]=terrainCanvasPosition(p,plan);ctx.drawImage(atlas,...s,64,64,x,y,64,64);covered.add(p.x+','+p.y)}
  atlas.width=atlas.height=0;
- return {canvas,covered:covered.size,textureCount:slots.size,name:'Orijinal arazi parçaları '+covered.size+'/529 kare, '+slots.size+'/'+plan.uniqueTextures+' doku; kenar geçişi (alfa) henüz uygulanmadı'};
+ return {canvas,covered:covered.size,textureCount:slots.size,incompleteBases:incompleteBases.size,name:'Orijinal arazi parçaları '+covered.size+'/529 kare, '+slots.size+'/'+plan.uniqueTextures+' doku; eksik yapı türü '+incompleteBases.size+'; kenar geçişi (alfa) henüz uygulanmadı'};
 }
