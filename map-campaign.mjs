@@ -49,6 +49,16 @@ export function campaign({tables,home,factionId,heroid,level,storage}){
  const apply=s=>{if(!realm.restore(s))throw Error('Sefer durumu geçersiz')};
  function execute(action,args){
   const s=realm.snapshot(),q=s.supply;
+  if(action==='winScenario'){
+   const [id,attack,defense,count]=args,army=s.armies.find(a=>a.id===id);
+   if(!army||q||Object.keys(army.troops).length!==1)return {ok:false,reason:'Tek birlikli ordu gerekli'};
+   const r=encounter(army,attack,defense,count);
+   if(r.winner!=='attacker'||!r.attackerRemaining[attack])return {ok:false,reason:'Fetih için zafer gerekli'};
+   const result=occupy(tables,s,realm.view(),id,true);
+   if(!result.ok)return result;
+   army.troops[Object.keys(army.troops)[0]]=r.attackerRemaining[attack];
+   apply(s);return {...result,lost:r.attackerLosses[attack]};
+  }
   if(action==='occupy'||action==='supply'){
    const result=action==='occupy'?occupy(tables,s,realm.view(),args[0]):dispatch(tables,s,realm.view(),...args);
    if(result.ok)apply(s);
@@ -63,7 +73,7 @@ export function campaign({tables,home,factionId,heroid,level,storage}){
   return realm[action](...args);
  }
  function act(action,...args){
-  if(!['occupy','supply','startBuild','cancelBuild','train','cancelTraining','createArmy','dissolve','march','collectTax','advance'].includes(action))throw Error('Geçersiz işlem');
+  if(!['winScenario','occupy','supply','startBuild','cancelBuild','train','cancelTraining','createArmy','dissolve','march','collectTax','advance'].includes(action))throw Error('Geçersiz işlem');
   if(storage.getItem(key)!==saved)throw Error('Kayıt başka sekmede değişti. Yeniden açın.');
   const before=realm.snapshot(),old=log;
   try{
@@ -73,6 +83,7 @@ export function campaign({tables,home,factionId,heroid,level,storage}){
     e.at+' s · #'+e.army+' → '+e.to+' · '+e.state:
     e.at+' s · '+e.kind+' · '+(e.build?tables.build[e.build].name+' Lv.'+e.level:tables.troop[e.troop].name+' × '+e.soldiers)):
     [before.now+' s · '+action+' '+JSON.stringify(args)+(result.end?' → '+result.end+' s':'')];
+   if(result.tile)rows.push(before.now+' s · '+(action==='winScenario'?'Deneysel fetih · kayıp '+result.lost:'Sahiplik')+' · '+result.tile.wid);
    log=[...log,...rows].slice(-30);
    const next=JSON.stringify({state:realm.snapshot(),log});
    if(next.length>500000)throw Error('Kayıt boyutu');

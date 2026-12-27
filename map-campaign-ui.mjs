@@ -1,6 +1,9 @@
+import {readFields,fieldTile} from './map-campaign-land.mjs';
 import {campaign,readCampaignTables,targetId,nextEvent,encounter} from './map-campaign.mjs';
 export async function openCampaign(host,request,home,point,onChange,language='tr'){
- const tables=await readCampaignTables(request,language);
+ const [tables,fields]=await Promise.all([readCampaignTables(request,language),
+  Promise.all([readFields(request),readCampaignTables(request,language,['res_output'])]).catch(()=>null)]);
+ if(fields)Object.assign(tables,fields[1],{fieldAt:fields[0]});
  const tr=language!=='en',t=(a,b)=>tr?a:b;
  const el=(tag,s='')=>{const e=document.createElement(tag);e.textContent=s;return e};
  const status=el('p'),body=el('div'),setup=el('div');
@@ -59,7 +62,14 @@ export async function openCampaign(host,request,home,point,onChange,language='tr
   const names=tr?['Odun','Taş','Demir','Gıda']:['Wood','Stone','Iron','Food'];
   stock.append(el('p',tables.faction[v.faction].name+' · '+tables.hero[heroid].name+' Lv.'+commander.level+' · '+t('Komuta','Command')+' '+commander.command+' · '+t('Zindelik','Vitality')+' '+commander.vitality));
   stock.append(el('p',Object.values(v.resources).map((r,i)=>names[i]+' '+r.amount+' (+'+r.perHour+'/h)').join(' · ')+' · '+t('Altın','Gold')+' '+v.gold));
-  const next=nextEvent(v);
+  const land=session.territory(),next=Math.min(nextEvent(v),land.supply?.end??Infinity);
+  const describe=tile=>tile.wid+' · '+tile.output.filter(([id])=>id<=4).map(([id,n])=>names[id-1]+' +'+n+'/h').join(' · ');
+  const holdings=el('div');holdings.dataset.fields='owned';
+  holdings.append(el('p',t('Ambar kapasitesi ','Storage ')+v.storage+' · '+t('Arazi sayısı ','Owned fields ')+land.fields.length));
+  if(!fields)holdings.append(el('p',t('Arazi verisi yüklenemedi','Land data unavailable')));
+  if(!v.storage)holdings.append(el('p',t('Üretimi depolamak için ambar inşa edin.','Build a storehouse to keep production.')));
+  for(const f of land.fields)holdings.append(el('div',describe(f)));
+  stock.append(holdings);
   stock.append(button(t('Sonraki olay','Next event')+(isFinite(next)?' · '+(next-v.now)+' s':''),()=>act('advance',next),!isFinite(next)),button('+1 h',()=>act('advance',v.now+3600)),button(t('Vergi topla','Collect tax'),()=>act('collectTax'),!v.taxes.ready||!v.taxes.gold));
   const build=group(t('İnşaat','Construction'));
   const choices=Object.values(tables.build).filter(b=>b.city_type===1).map(b=>[b,realm.buildOption(b.build_id)]).sort((a,b)=>Number(b[1].ok)-Number(a[1].ok));
@@ -83,11 +93,24 @@ export async function openCampaign(host,request,home,point,onChange,language='tr
    const row=group('#'+a.id+' · '+a.state+' · '+a.x.toFixed(1)+', '+a.y.toFixed(1));
    row.append(el('p',Object.entries(a.troops).map(([id,n])=>tables.troop[id].name+' × '+n).join(' · ')));
    if(a.march){row.append(el('p','→ '+a.march.to+' · '+(a.march.end-v.now)+' s'));continue}
+   if(land.supply){
+    const q=land.supply;
+    row.append(el('p',t('Takviye yolda · ','Reinforcement en route · ')+tables.troop[q.t].name+' × '+q.n+' · '+(q.end-v.now)+' s'));
+    continue;
+   }
+   const at=fieldTile(tables,a.at),owned=tile=>land.fields.some(f=>f.wid===tile.wid);
+   if(a.at!==home.wid&&at&&!owned(at)&&a.state==='vardı')row.append(button(t('Araziyi al','Claim field'),()=>act('occupy',a.id)));
+   if(a.at!==home.wid&&Object.keys(v.troops).length){
+    const source=list(row,t('Yedek birlik','Reserve unit'),Object.entries(v.troops).map(([id,n])=>[id,tables.troop[id].name+' × '+n]));
+    const size=number(row,t('Takviye sayısı','Reinforcements'),1);
+    row.append(button(t('Takviye gönder','Reinforce'),()=>act('supply',a.id,+source.value,size.valueAsNumber)));
+   }
    const dest=point()??[home.x,home.y];
    const x=number(row,'X',dest[0],2143),y=number(row,'Y',dest[1],2143);
    const occupied=el('input');occupied.type='checkbox';label(row,t('Savunulan hedef','Defended target'),occupied);
    const estimate=el('p');
-   const preview=()=>{try{const op=realm.marchOption(a.id,targetId(x.valueAsNumber,y.valueAsNumber));estimate.textContent=op.ok?t('Tahmini süre ','Estimated time ')+op.seconds+' s':op.reason}catch(e){estimate.textContent=e.message}};
+   const preview=()=>{try{const wid=targetId(x.valueAsNumber,y.valueAsNumber),op=realm.marchOption(a.id,wid),tile=fieldTile(tables,wid);
+    estimate.textContent=op.ok?t('Tahmini süre ','Estimated time ')+op.seconds+' s · '+(tile?describe(tile)+(owned(tile)?t(' · sahip',' · owned'):''):t('Üretim arazisi yok','No resource field')):op.reason}catch(e){estimate.textContent=e.message}};
    x.oninput=y.oninput=preview;preview();
    row.append(button(t('Haritadan seçili hedefi al','Use map target'),()=>{const pos=point();if(!pos)throw Error(t('Önce haritaya dokunun','Tap the map first'));[x.value,y.value]=pos;preview()}),estimate,
     button(t('Yürüyüş başlat','March'),()=>act('march',a.id,targetId(x.valueAsNumber,y.valueAsNumber),{occupied:occupied.checked})),
@@ -121,13 +144,18 @@ export async function openCampaign(host,request,home,point,onChange,language='tr
     });
     for(const input of [enemyHero,enemyTroop,size])input.oninput=()=>detail.replaceChildren();
     flow.append(replay,detail);
-    const sim=group(t('Deneysel karşılaşma · kayıt değişmez','Experimental encounter · no save changes'));
+    const sim=group(t('Deneysel karşılaşma · önizleme','Experimental encounter · preview'));
     const classes=[['infantry',t('Piyade','Infantry')],['ranged',t('Okçu','Ranged')],['cavalry',t('Süvari','Cavalry')]];
     const side=list(sim,t('Ordu varsayımı','Assumed army class'),classes),enemy=list(sim,t('Savunma','Defense'),classes),amount=number(sim,t('Rakip asker','Opponents'),1),result=el('p');
+    const claim=button(t('Deneysel zaferi ve kaybı uygula','Apply experimental win and loss'),()=>act('winScenario',a.id,side.value,enemy.value,amount.valueAsNumber));
+    claim.hidden=true;
+    for(const input of [side,enemy,amount])input.oninput=()=>{result.textContent='';claim.hidden=true};
+    sim.append(el('p',t('Sınıf simülasyonu ekipman etkisini hesaplamaz. Yalnız tek birlikli orduda zaferi uygulamak asker sayısını ve sahipliği değiştirir.','Class simulation excludes equipment. Applying a single-unit victory changes troops and ownership.')));
     sim.append(button(t('Deneysel savaş raporu','Experimental battle report'),()=>{
      const r=encounter(a,side.value,enemy.value,amount.valueAsNumber);
      result.textContent=t('Deneysel sonuç ','Experimental outcome ')+r.winner+' · '+t('Kayıplar','Losses')+' '+r.attackerLosses[side.value]+' / '+r.defenderLosses[enemy.value];
-    }),result);
+     claim.hidden=!(at&&!owned(at)&&Object.keys(a.troops).length===1&&r.winner==='attacker'&&r.attackerRemaining[side.value]>0);
+    }),result,claim);
    }
   }
   const journal=group(t('Olay raporu','Event report'));
