@@ -1,7 +1,7 @@
 name: Main world regression
 on:
   push:
-    branches: [main, integration/v65-live-preview, integration/claude-world-engine, integration/chatgpt-world, integration/claude-world-orientation]
+    branches: [main, integration/v65-live-preview, integration/claude-world-engine, integration/chatgpt-world, integration/claude-world-orientation, integration/claude-city-ground]
   pull_request:
     branches: [main]
 permissions:

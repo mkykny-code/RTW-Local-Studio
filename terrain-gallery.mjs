@@ -1,5 +1,5 @@
 // Reuse the active region's scene, meshes and renderer. Layer 1 isolates the selected city.
-export function openInspection({THREE,scene,camera,controls,object,aspect,host,canvas,draw}){
+export function openInspection({THREE,scene,camera,controls,object,focus=object,aspect,host,canvas,draw}){
  const toggle=document.createElement('button'),mode=document.createElement('select');
  toggle.textContent='Şehri 360° incele';mode.setAttribute('aria-label','Şehir görünümü');
  for(const [text,id] of [['Kaplama','map'],['Sade geometri','clay'],['Tel kafes','wire'],['Yüzey normalleri','normal']])mode.add(new Option(text,id));
@@ -16,7 +16,7 @@ export function openInspection({THREE,scene,camera,controls,object,aspect,host,c
  }
  toggle.onclick=()=>{
   if(saved)return exit();
-  const sphere=new THREE.Box3().setFromObject(object).getBoundingSphere(new THREE.Sphere());
+  const sphere=new THREE.Box3().setFromObject(focus).getBoundingSphere(new THREE.Sphere());
   if(!Number.isFinite(sphere.radius)||sphere.radius<=0)return;
   const {enableRotate,enablePan,minDistance,maxDistance}=controls;
   saved={mask:camera.layers.mask,position:camera.position.clone(),target:controls.target.clone(),left:controls.mouseButtons.LEFT,one:controls.touches.ONE,settings:{enableRotate,enablePan,minDistance,maxDistance}};
