@@ -144,7 +144,7 @@ show(events,realm.trainOption(T.faction[1].init_troops[0][0]),realm.march(army.i
 | `view()` | Ekran verisi; her çağrıda o anki kaynak, kuyruk, zindelik ve ordunun ara konumu (`x`, `y`) |
 | `advance(saniye)` | Zaman yalnız ileri gider; sunucu saati yoksa `Date.now()/1000` tam saniyeye yuvarlanır |
 | `buildOption`, `trainOption`, `marchOption` | Düğmeyi açıp kapatmak için; durumu değiştirmez |
-| `startBuild`, `cancelBuild`, `train`, `cancelTraining`, `collectTax`, `createArmy`, `dissolve`, `march` | `ok:false` ise `reason` gösterilir |
+| `startBuild`, `cancelBuild`, `train`, `cancelTraining`, `collectTax`, `createArmy`, `setTroops`, `dissolve`, `march`, `hireHero`, `setHeroLevel` | `ok:false` ise `reason` gösterilir |
 | `snapshot()`, `restore(kayıt)` | JSON kaydı; bozuk kayıt reddedilir ve eldeki oyun korunur |
 
 - `field: () => ({lumber:…})` ele geçirilen karelerin saatlik gelirini verir (`landOutput`). Verilmezse gelir yalnız binalardandır; oyuncu üretim binası kurmadan kaynağını bitirirse ilerleyemez.
@@ -179,6 +179,42 @@ show(fight.outcome,fight.resolved,fight.rounds,parseReport(fight.text).issues,fi
 - `text` özgün rapor biçimindedir; canlandırmayı `parseReport(fight.text).events` ile kurun. Hasarsız savaşta `usable` yanlıştır (ölçülecek hasar yok); okuma sorununu `issues` ile denetleyin.
 - `skills` içinde `owner` 0 komutan, 1–3 birliktir. `land:1` boş arazidir.
 - `ASSUMPTIONS` oyunda kanıtı bulunmayan seçimleri, `ties` hız eşitliklerini, `unsupported` işlenmeyen etkileri listeler. `STATUS` durum etkisi numaralarıdır.
+
+## Kaynak arazisi geçişleri: `resland-blend.mjs`
+
+Bugünkü arazi görünümünde her parça kareyi tamamen kaplıyor. Özgün oyunda parçanın bir alfa haritası var ve zemin arasından görünür.
+
+```text
+const blend=await loadResland(request);                       // paket Vault'ta yoksa null → eski görünüm, "geçiş yok" etiketiyle
+const plan2={minX:plan.minX,minY:plan.minY,width:23,height:23};
+const layer=composeTiles(plan2,plan.pieces,renk,blend);       // renk(id): 64×64 RGBA, dokunun sol yarısı
+overGround(zemin.data,layer.data);                            // zemin: aynı boyda opak ImageData
+const normal=composeTiles(plan2,plan.pieces,normalPikseli,blend); // dokunun sağ yarısı
+const yer=reslandHeights(plan2,plan.pieces,blend);            // kare başına 16 aralık; dünya birimi, CELL_UNITS (320) = 1 kare
+```
+
+- `plan`, `planTerrainPreview` çıktısıdır; `pieces` sırası korunur.
+- Satır arttıkça harita y'si artar; kuzey yukarı çevirmeyi bugünkü doku dönüşümü yapar.
+- `missing` doluysa parça atlanmıştır; uydurma renk koymayın.
+- Normal haritası: R = −eğim x, G = −eğim y, B = yukarı (Hüküm Dağı ile aynı).
+- `openResland`, `loadPack`, `PACK_REF` (paketin sabit commit'i; ana dalda aranmaz), `TILE`, `PATCH`, `RESLAND_CATALOG` yardımcı adlardır.
+
+## Düz zemin ve biyom geçişleri: `ground-tiles.mjs`
+
+Bugünkü tek renk zemin yerine özgün dokular. `composeGround` zemini, biyom geçişini ve kaynak parçalarını birlikte çizer; bunu kullanırsanız `composeTiles` ve `overGround` çağrılarına gerek yoktur.
+
+```text
+const ground=await loadGround(request),blend=await loadResland(request); // biri null ise eski görünüm, etiketiyle
+const typeAt=(x,y)=>x<1||y<1||x>2143||y>2143?null:biomeOf(land[(x-1)*2143+y-1]); // landscape-low-first
+const resland={pieces:plan.pieces,tile:renk,blend};
+const picture=composeGround(plan2,typeAt,ground,'color',resland);        // {data: RGBA, unknown, missing}
+const normals=composeGround(plan2,typeAt,ground,'normal',{...resland,tile:normalPikseli});
+```
+
+- `typeAt` pencerenin bir kare dışını da yanıtlamalıdır, yoksa kenarda geçiş kaybolur.
+- `biomeOf` 0 değerini 1. biyom sayar; harita dışı `null` kalır.
+- Bir kare 64 pikseldir. 23×23 pencere Node'da yaklaşık 0,25 saniye sürer; tarayıcıda Worker önerilir.
+- `planGround`, `tileIndex`, `overlayPiece`, `openGround`, `BIOMES`, `SIDE`, `GROUND_CATALOG` yardımcı adlardır.
 
 ## Yapılmaması gerekenler
 
