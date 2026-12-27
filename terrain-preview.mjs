@@ -18,6 +18,25 @@ export function heightPreviewGrid(source){
  for(let row=0;row<side;row++)for(let col=0;col<side;col++)data[row*side+col]=source.data[(n-1-row*step)*n+col*step]/CELL_UNITS;
  return {side,data,raised:source.raised,split:source.split};
 }
+// Compute the shared rim from both sides, independently of the PNG selection budget.
+export function regionalRelief(region,plan,blend){
+ const bounds={minX:plan.minX-1,minY:plan.minY-1,width:25,height:25},pieces=[];
+ for(const s of region.heightStructures??region.structures){
+  for(const p of placeStructure(s,variantIndex)??[]){
+   if(blend.has(p.record.id))pieces.push({x:p.x,y:p.y,id:p.record.id,core:p.core});
+  }
+ }
+ if(!pieces.length)return null;
+ const source=reslandHeights(bounds,pieces.sort((a,b)=>a.core-b.core),blend);
+ if(!source.raised)return null;
+ const data=new Float32Array(369*369);
+ for(let row=0;row<369;row++){
+  const start=(16+row)*source.width+16;
+  data.set(source.data.subarray(start,start+369),row*369);
+ }
+ if(!data.some(v=>v!==0))return null;
+ return heightPreviewGrid({...source,width:369,height:369,data});
+}
 export function haloTypeAt(region,plan){
  const h=region?.biomeHalo;
  if(h?.width!==25||h.minX!==plan.minX-1||h.minY!==plan.minY-1||!Array.isArray(h.types)||h.types.length!==625)return null;
@@ -95,7 +114,7 @@ export async function loadTerrainPreview(region,request,cache,{maxTextures=128,c
     const normal=composeGround({minX:plan.minX,minY:plan.minY,width:23,height:23},typeAt,ground,'normal',{pieces,tile:id=>normals.get(id),blend});
     if(!normal.unknown.length&&!normal.missing.length)normalData=new Uint8Array(normal.data.buffer,normal.data.byteOffset,normal.data.byteLength);
    }catch(e){console.warn('Normal haritası adayı kullanılamadı',e.message)}
-   let heightGrid=null;try{heightGrid=heightPreviewGrid(reslandHeights({minX:plan.minX,minY:plan.minY,width:23,height:23},pieces,blend))}catch(e){console.warn('Kaynak arazi yüksekliği kullanılamadı',e.message)}
+   let heightGrid=null;try{heightGrid=regionalRelief(region,plan,blend)}catch(e){console.warn('Kaynak arazi yüksekliği kullanılamadı',e.message)}
    atlas.width=atlas.height=normalAtlas.width=normalAtlas.height=0;
    return {canvas,normalData,heightGrid,covered:covered.size,textureCount:slots.size,incompleteBases:incomplete.size,biomeOverlays:picture.overlays,name:'Özgün zemin + biyom alfa geçişleri '+picture.overlays+'; kaynak arazisi '+covered.size+'/529 kare; eksik yapı türü '+incomplete.size};
   }
