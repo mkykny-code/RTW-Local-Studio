@@ -75,7 +75,12 @@ export async function openCampaign(host,request,home,point,onChange,language='tr
   const choices=Object.values(tables.build).filter(b=>b.city_type===1).map(b=>[b,realm.buildOption(b.build_id)]).sort((a,b)=>Number(b[1].ok)-Number(a[1].ok));
   const pick=list(build,t('Bina','Building'),choices.map(([b,o])=>[b.build_id,b.name+' Lv.'+(v.builds[b.build_id]||0)+' · '+(o.ok?o.seconds+' s':o.reason)]));
   const cost=el('p'),upgrade=button(t('İnşa et / yükselt','Build / upgrade'),()=>act('startBuild',+pick.value));
-  pick.onchange=()=>{const o=realm.buildOption(+pick.value);upgrade.disabled=!o.ok;cost.textContent=o.cost?Object.entries(o.cost).map(([k,n])=>k+' '+n).join(' · '):o.reason};
+  pick.onchange=()=>{
+   const o=realm.buildOption(+pick.value);
+   upgrade.disabled=!o.ok;
+   const missing=(o.missing??[]).map(m=>m.build?(tables.build[m.build]?.name||m.build)+' Lv.'+m.level:m.resource+' '+m.missing);
+   cost.textContent=o.ok?Object.entries(o.cost??{}).map(([k,n])=>k+' '+n).join(' · '):[o.reason,...missing].join(' · ');
+  };
   build.append(upgrade,cost);pick.onchange();
   for(const q of v.building)build.append(button(t('İptal','Cancel')+' · '+tables.build[q.build].name+' '+(q.end-v.now)+' s',()=>act('cancelBuild',q.id)));
   const train=group(t('Asker eğitimi','Training')+' · '+v.barracks.used+'/'+v.barracks.total);

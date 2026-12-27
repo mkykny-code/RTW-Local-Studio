@@ -22,3 +22,35 @@ test('resupply checks capacity, time, duplicates and conserves troops after rest
  const copy=structuredClone(s);copy.supply.to++;assert.throws(()=>validateExtra(tables,copy,view));
  s.now=s.supply.end;deliver(s);assert.equal(s.armies[0].troops[7],6);assert.equal(s.troops[7],8);
 });
+import {campaign} from './map-campaign.mjs';
+function sandbox(){
+ const start={...tables,
+  troop:{7:{...tables.troop[7],command_cost:1000}},
+  faction:{1:{faction_id:1,open_status:1,effect:[],init_res:'1,500;2,500;3,500;4,500;',init_troops:[[7,20]],initial_buildings:'33,1;'}},
+  hero:{2:{heroid:2,is_release:1,command_base:500,command_grow:100}},
+  build:{10:{city_type:1,max_level:1},33:{city_type:1,max_level:1}},
+  build_level:{1001:{effect:[]},3301:{effect:[[1106,10000,0]]}}};
+ const storage={value:null,getItem(){return this.value},setItem(k,v){this.value=v}};
+ const open=()=>campaign({tables:start,home:10001,heroid:2,level:6,factionId:1,storage});
+ const c=open(),id=c.act('createArmy',2,{7:5}).result.id;
+ c.act('advance',c.act('march',id,20002,{occupied:true}).result.end);
+ return {c,id,open,storage};
+}
+test('campaign win, one loss, income and mid-transfer reload are atomic',()=>{
+ const {c,id,open}=sandbox();
+ assert(!c.act('winScenario',id,'infantry','infantry',8).ok);
+ assert(c.act('winScenario',id,'infantry','infantry',1).ok);
+ assert(!c.act('occupy',id).ok);
+ const now=c.realm.view().now;
+ assert(c.act('supply',id,7,3).ok);assert(!c.act('march',id,10001).ok);
+ const d=open();d.act('advance',now+3600);
+ const v=open().realm.view();assert.equal(v.resources.lumber.amount,600);
+ assert.equal(v.troops[7],12);assert.equal(v.armies[0].troops[7],7);
+ assert.throws(()=>c.act('advance',now+4000),/sekmede/);
+});
+test('a failed save does not award a field or consume soldiers',()=>{
+ const {c,id,storage}=sandbox(),before=c.realm.snapshot();
+ storage.setItem=()=>{throw Error('quota')};
+ assert.throws(()=>c.act('winScenario',id,'infantry','infantry',1),/quota/);
+ assert.deepEqual(c.realm.snapshot(),before);assert.deepEqual(c.territory().fields,[]);
+});
