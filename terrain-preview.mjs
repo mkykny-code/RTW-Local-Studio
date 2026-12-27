@@ -1,13 +1,22 @@
 import {candidates} from './terrain-candidate-index.mjs';
 import {buildVariantIndex,placeStructure} from './terrain-structure.mjs';
 import {loadGround,composeGround,biomeOf} from './ground-tiles.mjs';
-import {loadResland} from './resland-blend.mjs';
+import {loadResland,reslandHeights,CELL_UNITS} from './resland-blend.mjs';
 export const {index:variantIndex,rejected}=buildVariantIndex(candidates);
 const packageCache=new WeakMap();
 async function terrainPackages(request){
  let task=packageCache.get(request);
  if(!task){task=Promise.all([loadGround(request),loadResland(request)]);packageCache.set(request,task)}
  try{const pair=await task;if(pair.some(v=>!v)&&packageCache.get(request)===task)packageCache.delete(request);return pair}catch(e){if(packageCache.get(request)===task)packageCache.delete(request);throw e}
+}
+// Kaynak arazi katkısı, tam dünya yüksekliği değildir. 16 yerine 8 aralık/kare: mobil karşılaştırma.
+export function heightPreviewGrid(source){
+ const n=369,step=2,side=185;
+ if(source?.width!==n||source.height!==n||!(source.data instanceof Float32Array)||source.data.length!==n*n||!source.raised||!source.data.every(Number.isFinite))return null;
+ const data=new Float32Array(side*side);
+ // PlaneGeometry'nin ilk satırı kuzeydedir; kaynak rasterde y arttıkça kuzeye gidilir.
+ for(let row=0;row<side;row++)for(let col=0;col<side;col++)data[row*side+col]=source.data[(n-1-row*step)*n+col*step]/CELL_UNITS;
+ return {side,data,raised:source.raised,split:source.split};
 }
 export function haloTypeAt(region,plan){
  const h=region?.biomeHalo;
@@ -86,8 +95,9 @@ export async function loadTerrainPreview(region,request,cache,{maxTextures=128,c
     const normal=composeGround({minX:plan.minX,minY:plan.minY,width:23,height:23},typeAt,ground,'normal',{pieces,tile:id=>normals.get(id),blend});
     if(!normal.unknown.length&&!normal.missing.length)normalData=new Uint8Array(normal.data.buffer,normal.data.byteOffset,normal.data.byteLength);
    }catch(e){console.warn('Normal haritası adayı kullanılamadı',e.message)}
+   let heightGrid=null;try{heightGrid=heightPreviewGrid(reslandHeights({minX:plan.minX,minY:plan.minY,width:23,height:23},pieces,blend))}catch(e){console.warn('Kaynak arazi yüksekliği kullanılamadı',e.message)}
    atlas.width=atlas.height=normalAtlas.width=normalAtlas.height=0;
-   return {canvas,normalData,covered:covered.size,textureCount:slots.size,incompleteBases:incomplete.size,biomeOverlays:picture.overlays,name:'Özgün zemin + biyom alfa geçişleri '+picture.overlays+'; kaynak arazisi '+covered.size+'/529 kare; eksik yapı türü '+incomplete.size};
+   return {canvas,normalData,heightGrid,covered:covered.size,textureCount:slots.size,incompleteBases:incomplete.size,biomeOverlays:picture.overlays,name:'Özgün zemin + biyom alfa geçişleri '+picture.overlays+'; kaynak arazisi '+covered.size+'/529 kare; eksik yapı türü '+incomplete.size};
   }
  }catch(e){console.warn('Özgün biyom paketi kullanılamadı; aday görünüm korunuyor',e.message)}
  covered.clear();
