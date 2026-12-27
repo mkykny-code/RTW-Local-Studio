@@ -2,7 +2,8 @@
   "git": {
     "deploymentEnabled": {
       "integration/claude-world-engine": false,
-      "integration/chatgpt-world": false
+      "integration/chatgpt-world": false,
+      "integration/claude-ground-adapter": false
     }
   }
 }

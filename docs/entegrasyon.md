@@ -216,6 +216,23 @@ const normals=composeGround(plan2,typeAt,ground,'normal',{...resland,tile:normal
 - Bir kare 64 pikseldir. 23×23 pencere Node'da yaklaşık 0,25 saniye sürer; tarayıcıda Worker önerilir.
 - `planGround`, `tileIndex`, `overlayPiece`, `openGround`, `BIOMES`, `SIDE`, `GROUND_CATALOG` yardımcı adlardır.
 
+## Hazır bağlantı örneği: `ground-adapter.mjs`
+
+`terrain-preview.mjs` değişmeden kullanılabilir. `native-map.js` içinde `loadTerrainPreview` çağrısından önce denenir:
+
+```text
+const plan=planTerrainPreview(ground.materials);
+const picture=await buildGroundPicture(plan,jobRequest,{cache:terrainCache});
+terrain=toTerrainCanvas(picture)??await loadTerrainPreview(ground.materials,jobRequest,terrainCache); // paket yoksa eski görünüm
+```
+
+- `status` `özgün` ya da `geçiş yok`; ikincisinde `reason` gösterilir, görüntü üretilmez.
+- `color` ve `normal` ayrı RGBA dizileridir; `heights` yükseklik ızgarasıdır.
+- `failed` okunamayan parçalardır; yerlerinde zemin görünür.
+- Harita verisi, paket ve parçaların SHA'sı doğrulanır; bozuk paket hata verir.
+- `typeAtOf`, `loadTypeAt`, `splitPiece`, `browserDecode`, `LAND`, `NO_BLEND` yardımcı adlardır.
+- Gerçek Chrome denetimi: `tools/check-ground-adapter.mjs`.
+
 ## Yapılmaması gerekenler
 
 1. Savaş hasarı hesaplamayın; formül bilinmiyor. `battle-prototype.mjs` oyunun kuralı değildir.

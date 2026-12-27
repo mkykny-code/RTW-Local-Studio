@@ -40,7 +40,8 @@ const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256
 // Paketler Vault'un integration/terrain-packs dalındadır, ana dalda değildir. Değişmeyen commit'e bağlanır.
 export const PACK_REF='4c9e4b572d6f4703aa38f969098971596d944264';
 export async function loadPack(request,catalogPath,binaryPath,open){
- const json=async p=>{const r=await request(p);if(r.status===404)return null;if(!r.ok)throw Error('Arazi paketi HTTP '+r.status);return r.json()};
+ const json=async p=>{let r;try{r=await request(p)}catch(e){if(/\bHTTP 404\b/.test(e?.message||''))return null;throw e}if(r.status===404)return null; // uygulamanın jobRequest'i 404'te hata fırlatır
+  if(!r.ok)throw Error('Arazi paketi HTTP '+r.status);return r.json()};
  const bytes=async path=>{let d=await json('/contents/'+path+'?ref='+PACK_REF);if(!d)return null;if(!d.content){if(!/^[a-f0-9]{40}$/.test(d.sha||''))throw Error('Blob');d=await json('/git/blobs/'+d.sha)}if(d?.encoding!=='base64'||typeof d.content!=='string'||d.content.length>4*1024*1024)throw Error('Arazi paketi boyutu');return Uint8Array.from(atob(d.content.replace(/\s/g,'')),c=>c.charCodeAt(0))};
  const head=await bytes(catalogPath);if(!head)return null;const catalog=JSON.parse(new TextDecoder().decode(head));if(!int(catalog.bytes)||catalog.bytes>8*1024*1024||catalog.path!==binaryPath)throw Error('Arazi kataloğu');
  const packed=await bytes(binaryPath);if(!packed)return null;if(await sha(packed)!==catalog.packedSha256)throw Error('Paket SHA');
