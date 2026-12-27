@@ -23,3 +23,8 @@ test('verified halo includes neighbours outside the preview, keeps zero biome an
 test('world coordinate validation rejects invalid cells before atlas allocation',()=>{const r=region([]);r.cells[0]={...r.cells[0],x:0};assert.equal(planTerrainPreview(r),null);r.cells[0]=null;assert.equal(planTerrainPreview(r),null)});
 
 test('resource relief grid preserves endpoints, north orientation and original units',()=>{const n=369,data=new Float32Array(n*n);data[0]=320;data[n-1]=640;data[(n-1)*n]=960;data[n*n-1]=1280;const g=heightPreviewGrid({width:n,height:n,data,raised:1,split:0});assert.equal(g.side,185);assert.equal(g.data[0],3);assert.equal(g.data[184],4);assert.equal(g.data[184*185],1);assert.equal(g.data[g.data.length-1],2);assert.equal(heightPreviewGrid({width:n,height:n,data,raised:0}),null);data[100]=NaN;assert.equal(heightPreviewGrid({width:n,height:n,data,raised:1}),null)});
+
+test('malformed structure anchors are unresolved without contaminating the atlas',()=>{
+ const r=region([[30,30,21]]),s=r.structures[0];
+ for(const x of [NaN,Infinity,'30',0,30.5]){const p=planTerrainPreview({...r,structures:[{...s,x}]});assert.equal(p.unresolved,1);assert.equal(p.pieces.length,0);}
+});

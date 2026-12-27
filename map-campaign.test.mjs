@@ -42,3 +42,10 @@ test('load title and sub-effect translations from multiple_effect using the cata
  const result=await readCampaignTables(request,'tr',['multiple_effect']);
  assert.equal(result.multiple_effect[12].name,'Etki adı');
 });
+
+import {inspectConquest} from './map-campaign-report.mjs';
+test('conquest report rejects malformed army records before parsing',()=>{
+ const army={state:'savaş bekliyor',at:14631088,hero:1,troops:{7:5}};
+ for(const patch of [{at:NaN},{hero:0},{troops:null},{troops:[]},{troops:{}},{troops:{7:-1}},{troops:{7:1.5}}])assert.throws(()=>inspectConquest('invalid',{...army,...patch},50),/Ordu veya komutan/);
+ assert.throws(()=>inspectConquest('invalid',army,NaN),/Ordu veya komutan/);
+});

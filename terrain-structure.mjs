@@ -20,7 +20,7 @@ export function buildVariantIndex(records){
 }
 // {x,y,base,size} → parçalar. Halka kareleri core:false taşır ve komşu yapıların altına çizilir.
 export function placeStructure(s,index){
- const g=index.get(s?.base);if(!g||![1,2].includes(s.size))return null;
+ const g=index.get(s?.base);if(!g||![1,2].includes(s.size)||!Number.isSafeInteger(s.x)||!Number.isSafeInteger(s.y)||s.x<1||s.y<1)return null;
  const h=(g.n-s.size)/2;if(h!==0&&h!==1)return null;
  const out=[];
  for(let row=0;row<g.n;row++)for(let col=0;col<g.n;col++){

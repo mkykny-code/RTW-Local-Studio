@@ -28,3 +28,12 @@ test('resolution uses consecutive samples, resets on idle and respects bounds',(
  const capped=resolutionPolicy(1,1);
  for(let i=0;i<9;i++)assert.equal(capped(60),1);
 });
+test('small-screen auto mode steps down only on repeated low cadence and recovers with headroom',()=>{
+ const adjust=resolutionPolicy(1,1,true);
+ assert.equal(adjust(22),1);assert.equal(adjust(null),1);
+ assert.equal(adjust(24),1);assert.equal(adjust(25),.75);
+ for(let i=0;i<10;i++)adjust(22);
+ assert.equal(adjust(30),.625);
+ for(let i=0;i<12;i++)adjust(55);
+ assert.equal(adjust(35),1);
+});
