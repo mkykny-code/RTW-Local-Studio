@@ -174,15 +174,35 @@ show(fight.outcome,fight.resolved,fight.rounds,parseReport(fight.text).issues,fi
 ```
 
 - Sıra, hedef, bekleme süresi, durum etkileri ve tetiklenme anları işlenir; en çok 10 tur sürer.
-- **Hasar yoktur.** `resolve` verilmezse kimse asker kaybetmez, `outcome` `null` ve `resolved` `false` olur. Ekranda "sonuç hesaplanamıyor" yazın, kazanan uydurmayın.
-- Deneme için `resolve({kind,source,target,skill,detail,effect,value,round})` tam sayı `{amount,lost}` döndürür. Ekranda "deneysel" etiketi şarttır.
+- **Kendiliğinden hasar yoktur.** `resolve` verilmezse kimse asker kaybetmez, `outcome` `null` ve `resolved` `false` olur. Ekranda "sonuç hesaplanamıyor" yazın, kazanan uydurmayın.
+- Hasar için aşağıdaki `createDamageResolver` kullanılır. Kendi `resolve({kind,source,target,skill,detail,effect,value,round})` tam sayı `{amount,lost}` döndürür. Ekranda "deneysel" etiketi şarttır.
 - `text` özgün rapor biçimindedir; canlandırmayı `parseReport(fight.text).events` ile kurun. Hasarsız savaşta `usable` yanlıştır (ölçülecek hasar yok); okuma sorununu `issues` ile denetleyin.
 - `skills` içinde `owner` 0 komutan, 1–3 birliktir. `land:1` boş arazidir.
 - `ASSUMPTIONS` oyunda kanıtı bulunmayan seçimleri, `ties` hız eşitliklerini, `unsupported` işlenmeyen etkileri listeler. `STATUS` durum etkisi numaralarıdır.
 
+## Savaş hasarı: `battle-formula.mjs`
+
+```js
+const dice=seeded(7),resolve=createDamageResolver({troops:T.troop,skills:T.skill,random:dice}),might=(id,m)=>{const f=force(id,120-id);f.commander.attributes[3]=m;return f};
+const duel=runBattle({attacker:might(1,300),defender:might(2,200),tables:{skill:T.skill,skill_detail:T.skill_detail},random:dice,resolve});
+show(duel.outcome,duel.resolved,resolve.report().byCertainty);
+```
+
+| Vuruş | Durum | Dayanak |
+|---|---|---|
+| Komutan, fiziksel (normal ve yetenek) | kesin | bir özgün rapordaki 63 vuruş, en büyük sapma %0,3 |
+| Komutan, odak | kesin | 4 vuruş, %0,04'ün altında |
+| İyileştirme | kesin | 5 iyileştirme, %0,04'ün altında |
+| Birliğin normal saldırısı | yaklaşık | topluluk ölçümü, ortalama %5 |
+| Sürekli hasar, karşı saldırı, birlik yeteneği, birlik iyileştirmesi | bilinmiyor | `null` döner; savaş `resolved:false` kalır |
+
+- Yetenek oranları istemci tablosundan gelir ve raporla birebir uyuşur: `node tools/audit-battle-formula.mjs <vault>`.
+- Raporlar 2022–2023 tarihlidir. 2.0.161 sunucusunda sınanmadı; ekranda "eski raporlarla doğrulandı" yazın, "oyunun kesin sonucu" yazmayın.
+- `resolve.report().skipped` doluysa kapsamı çözülmemiş bir etki hesaba girmemiştir; bunu gösterin.
+
 ## Yapılmaması gerekenler
 
-1. Savaş hasarı hesaplamayın; formül bilinmiyor. `battle-prototype.mjs` oyunun kuralı değildir.
+1. Hasarı `battle-formula.mjs` dışında hesaplamayın. `battle-prototype.mjs` oyunun kuralı değildir.
 2. `flat` ile `percent` değerlerini tek sayıda birleştirmeyin; sıraları bilinmiyor.
 3. `equipmentShown` sonucunu hesaba sokmayın; yalnız ekran değeridir.
 4. Tablo satırını veya ham raporu açık depoya koymayın.

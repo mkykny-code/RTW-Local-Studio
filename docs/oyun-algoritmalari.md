@@ -14,7 +14,7 @@ Tablolar: `catalog/tables/table-<kimlik>.json`. Kod: `game-rules.mjs`. Denetim: 
 | Kaynak üretimi, altın toplama | **Kodlandı** | `user\user_res_data.py`, `city\tax_data.py` | res_output 54943319 |
 | Şehir geliştirme | **Kodlandı**: ön koşul, sıra, maliyet, süre, iptal iadesi (`economy-rules.mjs`) | `city\build_data.py` | build_level 47f05133, build 0e9adec8 |
 | Yürüyüş süresi, zindelik | **Kodlandı**; ordunun ham hızı sunucudan gelir | `army\army_data_new.py`, `army_operation\army_op_utils.py` | — |
-| Savaş turları, tetiklenme sırası, hasar | **İstemcide formül bulunmadı** | `report\report_parser.py`; olay dili çözüldü | skill_detail e9569cad |
+| Savaş turları, tetiklenme sırası, hasar | **İstemcide formül yok; komutan hasarı, odak ve iyileştirme özgün raporlarla doğrulandı** (`battle-formula.mjs`) | `report\report_parser.py`; olay dili çözüldü | skill_detail e9569cad |
 
 ## Çözülen kurallar
 
@@ -94,7 +94,14 @@ Bilinmeyen: eşit hızda öncelik, aynı anda tetiklenen etkilerin sırası. Alt
 
 Bu akış olay numaraları ve metinlerinden okundu; gerçek raporla sınanmadı. Eşit hızdaki sıra ve aynı andaki etkilerin önceliği rapordan ölçülecek.
 
-**Sonraki adım.** `auditReport` rapor içi aritmetiği denetler, `damageSamples` ölçüm satırlarını çıkarır. Önce tek soru sınanır: kayıp = hasar / tek asker canı mı? Formül, ayrılmış raporlarda ortalama hata %1'in altına inene kadar kabul edilmez. Gereken: ham rapor metni. Oyun ekranında görünmez; ağ kaydı veya sunucu yanıtı gerekir.
+**Sonuç (27 Aralık 2026).** Oyuncu topluluğunun formülü özgün rapordaki 72 vuruşla yeniden sınandı; oranlar rapora uydurulmadı, 2.0.161 tablosundan okundu ve hepsi tuttu (en büyük sapma %0,3).
+
+- C = ordudaki asker / (command_cost/100); ACF = 25·C/(75+C); katsayı = max(0,10; 1 + bütün yüzdeler − 0,9·savunma/(120+savunma)).
+- Komutan fiziksel: katsayı·oran·Güç·(2+ACF), normal saldırıda (4+ACF). Odak: katsayı·(2·Odak+oran·100·ACF). İyileştirme: katsayı·oran·300·ACF.
+- Seviye kuralı da tuttu: Cull 1/7 seviyede 0,30, 7/7 seviyede 2,10. Sustain 0,30+0,10·Odak = 0,90 (Odak 600); ekrandaki %38, istemcinin sabit 80 niteliğidir.
+- Açık: birliklerin hasarı (%5 yaklaşık), sürekli hasar, karşı saldırı, birlik yeteneği, sabit 187'lik iyileştirme. Raporlar 2022–2023 tarihlidir; 2.0 raporu gelmeden bugünkü sunucu için kesin denmez.
+
+**Ölçüm yöntemi.** `auditReport` rapor içi aritmetiği denetler, `damageSamples` ölçüm satırlarını çıkarır. Önce tek soru sınanır: kayıp = hasar / tek asker canı mı? Formül, ayrılmış raporlarda ortalama hata %1'in altına inene kadar kabul edilmez. Gereken: ham rapor metni. Oyun ekranında görünmez; ağ kaydı veya sunucu yanıtı gerekir.
 
 **Rapor dili tamamlandı.** 149 alanlı olayın hepsinin alan sırası kodda; 194 + 92 özgün cümleyle karşılaştırıldı, 726 alanda 0 fark (`tools/audit-battle-report.mjs`). Okuyucu artık şunları da izler:
 
@@ -150,7 +157,7 @@ Tablonun o kimliğe özel kopyası yoksa taban tablo kullanılır. "On fraksiyon
 
 ## Savaş akışı
 
-Kod `battle-flow.mjs`; hasar formülü içermez. Denetim `tools/audit-battle-flow.mjs`: tablodaki 781 yeteneğin hepsi birer savaşta çalıştı, çıkan raporları rapor okuyucusu sorunsuz okudu. Bu, akışın çökmediğini ve kendi içinde tutarlı olduğunu gösterir; **oyunun gerçek savaşıyla karşılaştırma değildir** (ham rapor yok).
+Kod `battle-flow.mjs`; hasar `battle-formula.mjs` ile verilir (bkz. entegrasyon.md). Denetim `tools/audit-battle-flow.mjs`: tablodaki 781 yeteneğin hepsi birer savaşta çalıştı, çıkan raporları rapor okuyucusu sorunsuz okudu. Bu, akışın çökmediğini ve kendi içinde tutarlı olduğunu gösterir; **oyunun gerçek savaşıyla karşılaştırma değildir** (ham rapor yok).
 
 | Kural | Dayanak |
 |---|---|
