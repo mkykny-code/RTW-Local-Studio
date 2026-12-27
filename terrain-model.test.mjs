@@ -26,3 +26,9 @@ test('compact only visible instances, restore original order after moving the ca
  assert.equal(cull(()=>false),0);assert.equal(mesh.visible,false);
  assert.equal(cull(()=>true),3);assert(mesh.visible);assert.deepEqual([array[0],array[16],array[32]],[-9,1,5]);
 });
+
+test('reject malformed index and UV buffer metadata',()=>{
+ const g=geometry();for(const count of [0,NaN,Infinity,1.5,-1]){g.index={...attr(1,[0,1,2]),count};assert(!hasPositions(g));}
+ g.index=attr(2,[0,1,2,0]);assert(!hasPositions(g));
+ g.index=null;g.attributes.position=attr(3,[]);g.attributes.uv=attr(2,[]);assert(!hasUV(g));
+});
