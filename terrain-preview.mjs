@@ -48,7 +48,8 @@ export async function loadTerrainPreview(region,request,cache,{maxTextures=128,c
    const p=[slot%16*64,Math.floor(slot/16)*64];ax.drawImage(img,0,0,256,256,...p,64,64);slots.set(r.id,p); // sol yarı renk, sağ yarı normal haritası
   }catch(e){console.warn('Terrain preview texture skipped',r.id,e.message)}finally{if(url)URL.revokeObjectURL(url)}
  }};
- await Promise.all(Array.from({length:Math.max(1,Math.min(8,concurrency))},worker));
+ const workerCount=Number.isFinite(concurrency)?Math.max(1,Math.min(8,Math.floor(concurrency))):4;
+ await Promise.all(Array.from({length:Math.min(workerCount,plan.chosen.length)},worker));
  if(!slots.size)return null;
  const colors={1:'#4c7341',2:'#7e894d',3:'#d8e5eb',4:'#745b4a',5:'#c09f62'};
  for(const c of plan.cells){const [x,y]=terrainCanvasPosition(c,plan);ctx.fillStyle=colors[c.type]||'#414141';ctx.fillRect(x,y,64,64)}
