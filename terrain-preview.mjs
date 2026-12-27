@@ -81,8 +81,8 @@ export async function loadTerrainPreview(region,request,cache,{maxTextures=128,c
  const plan=planTerrainPreview(region,maxTextures);if(!plan)return null;
  const canvas=document.createElement('canvas');canvas.width=canvas.height=23*64;const ctx=canvas.getContext('2d');if(!ctx)return null;
  // Çözülen PNG tek bir atlasa 64 px olarak kopyalanıp bırakılır; bellekte en çok `concurrency` açık görüntü kalır.
- const atlas=document.createElement('canvas');atlas.width=16*64;atlas.height=Math.max(1,Math.ceil(plan.chosen.length/16))*64;const ax=atlas.getContext('2d');if(!ax)return null;
- const normalAtlas=document.createElement('canvas');normalAtlas.width=atlas.width;normalAtlas.height=atlas.height;const nx=normalAtlas.getContext('2d');
+ const atlas=document.createElement('canvas');atlas.width=16*64;atlas.height=Math.max(1,Math.ceil(plan.chosen.length/16))*64;const ax=atlas.getContext('2d',{willReadFrequently:true});if(!ax)return null;
+ const normalAtlas=document.createElement('canvas');normalAtlas.width=atlas.width;normalAtlas.height=atlas.height;const nx=normalAtlas.getContext('2d',{willReadFrequently:true});
  const normalSlots=new Set(),slots=new Map();let next=0;
  const worker=async()=>{while(next<plan.chosen.length){const slot=next++,r=plan.chosen[slot];let url='';
   try{
