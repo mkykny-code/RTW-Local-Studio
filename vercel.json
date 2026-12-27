@@ -1,8 +1,1 @@
-{
-  "git": {
-    "deploymentEnabled": {
-      "integration/claude-world-engine": false,
-      "integration/chatgpt-world": false
-    }
-  }
-}
+{"git":{"deploymentEnabled":false}}
