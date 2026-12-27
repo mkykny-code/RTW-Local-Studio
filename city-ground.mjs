@@ -3,14 +3,15 @@
 //  ışık       terrain_fancy_extend_v8.fx, building_fancy_extend_v8.fx; değerler map3d_setting (light_dir, light_color, light_atten, scene_embient_color)
 //  su         terrain_water_v3.fx, water_surface_01.gim; derinlik LandscapeBuilder.river_bed_depth −20 + river_surface_bias −5
 // Parçalar özel Vault'un integration/city-ground dalındadır. Paket yoksa null döner ve eski görünüm sürer; veri uydurulmaz.
+import {fromBase64} from './base64.mjs';
 import {decodeAstc} from './astc-decode.mjs';
+import {decodeAll} from './decode-pool.mjs?v=1';
 import {modifyTerrain} from './landscape-blend.mjs?v=1';
 import {cityPlacement,CELL_UNITS} from './city-placement.mjs?v=2';
 export const CITY_GROUND_REF='715b1ceeb5ab9b76fcbca1128921f21dcb259a74',CATALOG='catalog/city-ground.json',WATER_LEVEL=-25;
 export const LIGHT=Object.freeze({dir:[.435,.682,1],color:[1,.95,.9],atten:2.5,ambient:[51/255,51/255,1]});
 const HEX=/^[a-f0-9]{64}$/,TILE_BYTES=32768,int=Number.isInteger;
 const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
-const fromBase64=t=>Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0));
 export function checkRecord(r){
  const tiles=r?.width*r?.height,points=(r?.width*16+1)*(r?.height*16+1);
  if(![r?.width,r?.height].every(v=>int(v)&&v>0&&v<=9)||![r.dx,r.dy].every(v=>int(v)&&Math.abs(v)<=1)||![r.low,r.high].every(Number.isFinite)||r.low>r.high||r.path!=='catalog/city-ground/'+r.facade+'.bin.zlib'||r.bytes!==tiles*(TILE_BYTES+4096)+points*2)throw Error('Şehir arazisi kaydı');
@@ -23,17 +24,23 @@ async function openPack(get,r,limit){
  try{for(;;){const {value,done}=await reader.read();if(done)break;if(at+value.length>raw.length)throw Error('Şehir arazisi boyutu');raw.set(value,at);at+=value.length}}finally{await reader.cancel().catch(()=>{})}
  if(at!==raw.length||await sha(raw)!==r.sha256)throw Error('Şehir arazisi SHA');return raw;
 }
+// Vault'taki değişmeyen bir commit'ten okur. file: ham bayt veya null (404); open: iki SHA'sı doğrulanmış açık paket.
+export function loadVerified(request,ref){
+ const json=async p=>{let r;try{r=await request(p)}catch(e){if(/\bHTTP 404\b/.test(e?.message||''))return null;throw e}if(r.status===404)return null;if(!r.ok)throw Error('Şehir arazisi HTTP '+r.status);return r.json()};
+ const file=async path=>{let d=await json('/contents/'+path+'?ref='+ref);if(!d)return null;if(!d.content){if(!/^[a-f0-9]{40}$/.test(d.sha||''))throw Error('Blob');d=await json('/git/blobs/'+d.sha)}if(d?.encoding!=='base64'||typeof d.content!=='string'||d.content.length>6*1024*1024)throw Error('Şehir arazisi paketi');return fromBase64(d.content)};
+ const open=async(r,limit,cache=null)=>{if(!cache)return openPack(file,r,limit);const b=await cache.get(r.path+':'+r.sha256,async()=>{const x=await openPack(file,r,limit);if(!x)throw Error('Şehir arazisi eksik');return x.buffer});return new Uint8Array(b)};
+ return {file,open};
+}
 const catalogs=new WeakMap();
 export function clearCityGround(request){catalogs.delete(request)}
 export async function loadCityGround(request,facade,meshHash=null,cache=null){
- const json=async p=>{let r;try{r=await request(p)}catch(e){if(/\bHTTP 404\b/.test(e?.message||''))return null;throw e}if(r.status===404)return null;if(!r.ok)throw Error('Şehir arazisi HTTP '+r.status);return r.json()};
- const get=async path=>{let d=await json('/contents/'+path+'?ref='+CITY_GROUND_REF);if(!d)return null;if(!d.content){if(!/^[a-f0-9]{40}$/.test(d.sha||''))throw Error('Blob');d=await json('/git/blobs/'+d.sha)}if(d?.encoding!=='base64'||typeof d.content!=='string'||d.content.length>6*1024*1024)throw Error('Şehir arazisi paketi');return fromBase64(d.content)};
+ const {file:get,open}=loadVerified(request,CITY_GROUND_REF);
  let task=catalogs.get(request);if(!task){task=get(CATALOG).then(b=>b&&JSON.parse(new TextDecoder().decode(b)));catalogs.set(request,task)}
  let catalog;try{catalog=await task}catch(e){if(catalogs.get(request)===task)catalogs.delete(request);throw e}
  if(!catalog){catalogs.delete(request);return null}
  if(catalog.format!=='rtw-city-ground-1'||!Array.isArray(catalog.cities))throw Error('Şehir arazisi kataloğu');
  const record=catalog.cities.find(r=>r.facade===facade);if(!record)return null;checkRecord(record);
- const kept=async(r,limit)=>{if(!cache)return openPack(get,r,limit);const b=await cache.get(r.path+':'+r.sha256,async()=>{const x=await openPack(get,r,limit);if(!x)throw Error('Şehir arazisi eksik');return x.buffer});return new Uint8Array(b)};
+ const kept=(r,limit)=>open(r,limit,cache);
  const raw=await kept(record,4*1024*1024);if(!raw)return null;
  const w=record.width,h=record.height,points=(w*16+1)*(h*16+1);let at=w*h*TILE_BYTES;const take=n=>raw.subarray(at,at+=n);
  const out={record,texture:raw.subarray(0,at),heights:take(points),weights:take(points),alpha:take(w*h*4096),water:null,frame:null};
@@ -43,13 +50,9 @@ export async function loadCityGround(request,facade,meshHash=null,cache=null){
  return out;
 }
 // 512×256 parçanın sol yarısı renk (alfa: 1−parlaklık), sağ yarısı normal (R,G) ve keskinlik (B). Satır 0 güneydir.
-export async function decodeAtlas(ground,pause=()=>new Promise(r=>setTimeout(r))){
- const {width:w,height:h}=ground.record,W=w*256,color=new Uint8Array(W*h*256*4),normal=new Uint8Array(color.length);let last=performance.now();
- for(let i=0;i<w*h;i++){
-  const {rgba,errors}=decodeAstc(ground.texture.subarray(i*TILE_BYTES,(i+1)*TILE_BYTES),512,256,8,8);if(errors)throw Error('Şehir dokusu bloğu');
-  const cx=i%w*256,cy=Math.floor(i/w)*256;for(let y=0;y<256;y++){const s=y*2048,d=((cy+y)*W+cx)*4;color.set(rgba.subarray(s,s+1024),d);normal.set(rgba.subarray(s+1024,s+2048),d)}
-  if(performance.now()-last>40){await pause();last=performance.now()}
- }
+export async function decodeAtlas(ground,pause){
+ const {width:w,height:h}=ground.record,W=w*256,color=new Uint8Array(W*h*256*4),normal=new Uint8Array(color.length);
+ await decodeAll(w*h,i=>ground.texture.subarray(i*TILE_BYTES,(i+1)*TILE_BYTES),(i,rgba)=>{const cx=i%w*256,cy=Math.floor(i/w)*256;for(let y=0;y<256;y++){const s=y*2048,d=((cy+y)*W+cx)*4;color.set(rgba.subarray(s,s+1024),d);normal.set(rgba.subarray(s+1024,s+2048),d)}},{pause});
  return {width:W,height:h*256,color,normal};
 }
 export function groundRect(placement,origin){
@@ -124,10 +127,10 @@ function waterMesh(THREE,water,rect,y,textures){
  const mesh=new THREE.Mesh(geometry,material);mesh.position.set((rect.x0+rect.x1)/2,y+WATER_LEVEL/CELL_UNITS,(rect.z0+rect.z1)/2);mesh.renderOrder=-1;mesh.name='Şehir nehir suyu';return mesh;
 }
 // Şehir arazisi örgüsü. setBase zemin dokusu değişince, relief yükseklik kabartması açılıp kapanınca çağrılır.
-export async function cityGroundMesh(THREE,ground,rect,level,{pause}={}){
+export async function cityGroundMesh(THREE,ground,rect,level,{pause,under=()=>0}={}){
  const atlas=await decodeAtlas(ground,pause),{record}=ground,textures=[];
  const make=(data,w,h,format=THREE.RGBAFormat)=>{const t=new THREE.DataTexture(data,w,h,format);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.unpackAlignment=1;t.anisotropy=4;t.needsUpdate=true;textures.push(t);return t};
- const parts=groundGeometry(record,rect,groundHeights(ground,rect)),geometry=new THREE.BufferGeometry(),position=new THREE.BufferAttribute(parts.position,3);
+ const parts=groundGeometry(record,rect,groundHeights(ground,rect,under)),geometry=new THREE.BufferGeometry(),position=new THREE.BufferAttribute(parts.position,3);
  geometry.setAttribute('position',position);geometry.setAttribute('uv',new THREE.BufferAttribute(parts.uv,2));geometry.setIndex(new THREE.BufferAttribute(parts.index,1));geometry.computeVertexNormals();
  const material=new THREE.ShaderMaterial({uniforms:{colorMap:{value:make(atlas.color,atlas.width,atlas.height)},normalMap2:{value:make(atlas.normal,atlas.width,atlas.height)},alphaMap2:{value:make(new Uint8Array(ground.alpha),record.width*64,record.height*64,THREE.RedFormat)},baseMap:{value:null},baseUv:{value:new THREE.Matrix3()},hasBase:{value:0}},
   vertexShader:'varying vec2 vUv;varying vec3 vCity;void main(){vUv=uv;vec4 p=modelMatrix*vec4(position,1.);vCity=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
@@ -140,7 +143,7 @@ export async function cityGroundMesh(THREE,ground,rect,level,{pause}={}){
  const water=ground.water?waterMesh(THREE,ground.water,rect,level,textures):null;if(water)group.add(water);
  return {group,mesh,water,hole:[rect.x0+.01,rect.x1-.01,rect.z0+.01,rect.z1-.01],
   setBase(map){if(map)map.updateMatrix();material.uniforms.baseMap.value=map;material.uniforms.hasBase.value=map?1:0;if(map)material.uniforms.baseUv.value.copy(map.matrix)},
-  relief(base){const h=groundHeights(ground,rect,base);for(let k=0;k<h.length;k++)position.setY(k,h[k]);position.needsUpdate=true;geometry.computeBoundingSphere()},
+  relief(base){const h=groundHeights(ground,rect,(x,z)=>under(x,z)+base(x,z));for(let k=0;k<h.length;k++)position.setY(k,h[k]);position.needsUpdate=true;geometry.computeBoundingSphere()},
   setTime(t){if(water)water.material.uniforms.time.value=t},
   dispose(){for(const t of textures)t.dispose();geometry.dispose();material.dispose();if(water){water.geometry.dispose();water.material.dispose()}}};
 }

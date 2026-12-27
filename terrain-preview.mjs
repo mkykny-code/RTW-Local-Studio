@@ -1,3 +1,4 @@
+import {fromBase64} from './base64.mjs';
 import {candidates} from './terrain-candidate-index.mjs';
 import {buildVariantIndex,placeStructure} from './terrain-structure.mjs';
 import {loadGround,composeGround,biomeOf} from './ground-tiles.mjs';
@@ -71,7 +72,7 @@ async function loadPng(r,request,cache){
   let d=await(await request('/contents/'+r.path)).json();
   if(!d.content){if(!/^[a-f0-9]{40}$/.test(d.sha||''))throw Error('Blob');d=await(await request('/git/blobs/'+d.sha)).json()}
   if(d.encoding!=='base64'||typeof d.content!=='string'||d.content.length>4*1024*1024)throw Error('PNG size');
-  const b=Uint8Array.from(atob(d.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
+  const b=fromBase64(d.content);
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
   if(hash!==r.sha256)throw Error('PNG SHA');return b.buffer;
  };
