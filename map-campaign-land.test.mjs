@@ -54,3 +54,19 @@ test('a failed save does not award a field or consume soldiers',()=>{
  assert.throws(()=>c.act('winScenario',id,'infantry','infantry',1),/quota/);
  assert.deepEqual(c.realm.snapshot(),before);assert.deepEqual(c.territory().fields,[]);
 });
+// Synthetic event stream, not a damage model or an observed server battle.
+function fixture(wid=20002,lost=1){
+ const event=(id,...args)=>id.toString(36).padStart(2,'0')+args.join(',');
+ return [event(1),event(14,0,2),event(205,0,6),event(14,1,7),event(14,4,9),
+  event(415,1,5),event(415,4,2),event(9,1),event(45,4,1,1,12,0,lost,4),event(45,1,2,4,42,0,2,0),
+  event(224,1,4,0),event(224,4,0,0),event(117),event(137,wid),event(13)].join('#');
+}
+test('replay requires matching target, composition and reconciled casualties, never stores raw text',()=>{
+ const {c,id,storage,open}=sandbox(),before=c.realm.snapshot();
+ for(const text of [fixture(30002),fixture(20002,3),fixture().replace('0e1,7','0e1,8'),fixture()+'#01']){
+  assert.throws(()=>c.act('replay',id,text));assert.deepEqual(c.realm.snapshot(),before);
+ }
+ const r=c.act('replay',id,fixture());assert.equal(r.result.lost,1);
+ assert.equal(open().realm.view().armies[0].troops[7],4);assert.equal(open().territory().fields.length,1);
+ assert(!storage.value.includes(fixture()));assert.throws(()=>c.act('replay',id,fixture()));
+});

@@ -1,3 +1,4 @@
+import {inspectConquest} from './map-campaign-report.mjs';
 import {readFields,fieldTile} from './map-campaign-land.mjs';
 import {campaign,readCampaignTables,targetId,nextEvent,encounter} from './map-campaign.mjs';
 export async function openCampaign(host,request,home,point,onChange,language='tr'){
@@ -149,6 +150,22 @@ export async function openCampaign(host,request,home,point,onChange,language='tr
     });
     for(const input of [enemyHero,enemyTroop,size])input.oninput=()=>detail.replaceChildren();
     flow.append(replay,detail);
+    if(at&&!owned(at)){
+     const replayBox=el('details'),text=el('textarea'),review=el('p');
+     text.maxLength=262144;text.rows=4;text.style.width='100%';
+     text.setAttribute('aria-label',t('Yerel savaş kaydı','Local battle log'));
+     const apply=button(t('Rapordaki kayıpları ve fethi uygula','Apply recorded casualties and conquest'),()=>act('replay',a.id,text.value.trim()),true);
+     text.oninput=()=>{apply.disabled=true;review.textContent=''};
+     replayBox.append(el('summary',t('Kayıtlı savaşı içe aktar','Import recorded battle')),
+      el('p',t('Yerel kopya. Sunucu kaynağı doğrulanmaz. Hedef, ordu ve kayıp sayıları eşleşmeli. Ham metin saklanmaz.','Local copy. Origin unverified. Target, army and counts must match. Raw text is not saved.')),
+      text,button(t('Raporu denetle','Check report'),()=>{
+       apply.disabled=true;
+       const r=inspectConquest(text.value.trim(),a,commander.level);
+       review.textContent=r.events+t(' hasar olayı · ',' damage events · ')+r.damage+t(' hasar · kayıp ',' damage · losses ')+r.lost;
+       apply.disabled=false;
+      }),review,apply);
+     flow.append(replayBox);
+    }
     const sim=group(t('Deneysel karşılaşma · önizleme','Experimental encounter · preview'));
     const classes=[['infantry',t('Piyade','Infantry')],['ranged',t('Okçu','Ranged')],['cavalry',t('Süvari','Cavalry')]];
     const side=list(sim,t('Ordu varsayımı','Assumed army class'),classes),enemy=list(sim,t('Savunma','Defense'),classes),amount=number(sim,t('Rakip asker','Opponents'),1),result=el('p');
