@@ -1,5 +1,5 @@
 import {bindFacade,FACADE_BINDINGS} from './facade-bindings.mjs?v=3';
-import {loadCityGround,clearCityGround} from './city-ground.mjs?v=1';
+import {loadCityGround,clearCityGround} from './city-ground.mjs?v=3';
 import {MOUNT_DOOM,loadMountDoom} from './mount-doom.mjs?v=1';
 async function decodeImage(bytes){const image=await createImageBitmap(new Blob([bytes],{type:'image/png'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});try{const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const x=c.getContext('2d');x.drawImage(image,0,0);return x.getImageData(0,0,c.width,c.height)}finally{image.close()}}
 export function selectRegionalFacade(index,origin){

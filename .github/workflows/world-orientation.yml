@@ -1,7 +1,7 @@
 name: World orientation browsers
 on:
   push:
-    branches: [integration/claude-world-orientation, integration/claude-city-ground]
+    branches: [integration/claude-world-orientation, integration/claude-city-ground, integration/claude-mountain-terrain]
   workflow_dispatch:
 permissions:
   contents: read

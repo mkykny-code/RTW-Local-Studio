@@ -1,4 +1,5 @@
 import {buildTerrainRegion} from './terrain-region.mjs?v=3';
+import {planMountains} from './mountain-terrain.mjs?v=2';
 // Ham dünya rasterleri x-major'dır: 86 şehrin hiçbiri dağ/nehir/yol karesine düşmez (tools/audit-terrain.mjs).
 export function cropWindow(raw,w,h,channels,x,y,radius=11){
  if(!Number.isInteger(w)||!Number.isInteger(h)||![1,2].includes(channels)||!(raw instanceof Uint8Array)||raw.length!==w*h*channels||!Number.isInteger(radius)||radius<0||radius>11||!Number.isInteger(x)||!Number.isInteger(y)||x-radius<0||y-radius<0||x+radius>=w||y+radius>=h)throw Error('Harita pencere sınırı');
@@ -22,6 +23,7 @@ export async function loadRegionWindow(request,x,y){
  if(!Number.isInteger(x)||!Number.isInteger(y)||x<12||x>2132||y<12||y>2132)throw Error('1 tabanlı koordinat 12–2132 aralığında olmalı');
  const json=async path=>{const r=await request('/contents/'+path,{headers:{Accept:'application/vnd.github.raw+json'}});if(!r.ok)throw Error('Katalog HTTP '+r.status);return r.json()};
  let state=sessionCache.get(request);if(!state){state={catalogs:Promise.all([json('catalog/natural-world-grid.json'),json('catalog/mountain-placement-hypotheses.json')]),rasters:new Map()};sessionCache.set(request,state)}let catalog,bindings;try{[catalog,bindings]=await state.catalogs}catch(e){if(sessionCache.get(request)===state)sessionCache.delete(request);throw e}
+ let mountainRaster=null,mountains=null;
  const load=async(name,channels)=>{
   const r=catalog.records.find(r=>r.name===name),path='catalog/natural-world-grid/'+name+'.bin.zlib';
   if(!r||r.path!==path||r.width!==2143||r.height!==2143||r.channels!==channels||r.bytes!==2143**2*channels||!/^[a-f0-9]{64}$/.test(r.sha256)||!/^[a-f0-9]{64}$/.test(r.packedSha256))throw Error('Ham katman kimliği');
@@ -32,6 +34,7 @@ export async function loadRegionWindow(request,x,y){
   try{for(;;){const {value,done}=await reader.read();if(done)break;if(offset+value.length>raw.length)throw Error('Açılmış boyut sınırı');raw.set(value,offset);offset+=value.length}}finally{await reader.cancel().catch(()=>{})}
   if(offset!==raw.length||await sha(raw)!==r.sha256)throw Error('Ham SHA');
   return raw})();state.rasters.set(key,task)}let raw;try{raw=await task}catch(e){if(state.rasters.get(key)===task)state.rasters.delete(key);throw e}const row={...cropWindow(raw,2143,2143,channels,x-1,y-1),sourceSha256:r.sha256};
+  if(name==='map_mountain_data')mountainRaster=raw;
   if(name==='map_river_data_0'){
    row.halo=[];
    for(let j=y-13;j<=y+11;j++)for(let i=x-13;i<=x+11;i++){
@@ -52,9 +55,10 @@ export async function loadRegionWindow(request,x,y){
  };
  const [resources,landscape]=await Promise.all([read('catalog/scripts/map-3f178e9b-0.bin.zlib',9184898,'732783c37ee1d73b639af67ccc235319181aa25bef365e59b140f0f93d523bcb'),read('catalog/landscape-low-first.bin.zlib',4592449,'d95092f5b820b90ef1ee38428c940169ddc3871917ec37910bb3402d35e96b86')]);
  materials=buildTerrainRegion(resources,landscape,x,y);
+ try{mountains=planMountains(mountainRaster,landscape,x,y)}catch(e){console.warn('Dağ planı kurulamadı',e.message)}
  if(materials){const width=25,minX=x-12,minY=y-12,types=[];for(let wy=minY;wy<minY+width;wy++)for(let wx=minX;wx<minX+width;wx++){types.push(wx<1||wy<1||wx>2143||wy>2143?null:landscape[(wx-1)*2143+wy-1])}materials.biomeHalo={minX,minY,width,types};}
  }catch(e){console.warn('Terrain candidates unavailable',e.message)}
- return {ground:{...ground,materials},sample,hydro};
+ return {ground:{...ground,materials,mountains},sample,hydro};
 }
 
 export function nextRegion(origin,dx,dy){
