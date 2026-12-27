@@ -7,6 +7,7 @@ export function hasPositions(geometry){
  }
  if(geometry.index){
   const index=geometry.index;
+  if(index.itemSize!==1||!Number.isSafeInteger(index.count)||index.count<1)return false;
   for(let i=0;i<index.count;i++){
    const v=index.getX(i);if(!Number.isInteger(v)||v<0||v>=a.count)return false;
   }
@@ -15,7 +16,7 @@ export function hasPositions(geometry){
 }
 export function hasUV(geometry){
  const uv=geometry?.attributes?.uv;
- if(!uv||uv.itemSize!==2||uv.count!==geometry.attributes.position?.count)return false;
+ if(!uv||uv.itemSize!==2||!Number.isSafeInteger(uv.count)||uv.count<1||uv.count!==geometry.attributes.position?.count)return false;
  for(let i=0;i<uv.count;i++)if(!Number.isFinite(uv.getX(i))||!Number.isFinite(uv.getY(i)))return false;
  return true;
 }
