@@ -4,6 +4,7 @@ export const {index:variantIndex,rejected}=buildVariantIndex(candidates);
 // Seçim yalnız çapaya bağlıdır; bu yüzden komşu pencereler ortak karelerde aynı sonucu verir.
 export function planTerrainPreview(region,maxTextures=128){
  if(region?.status!=='static-candidate'||!Array.isArray(region.cells)||region.cells.length!==529||!Array.isArray(region.structures)||!Number.isInteger(maxTextures)||maxTextures<1||maxTextures>128)return null;
+ if(region.cells.some(c=>!c||!Number.isInteger(c.x)||!Number.isInteger(c.y)||c.x<1||c.y<1||c.x>2143||c.y>2143))return null;
  const coords=new Set(),minX=Math.min(...region.cells.map(c=>c.x)),minY=Math.min(...region.cells.map(c=>c.y));
  for(const c of region.cells){const k=c.x+','+c.y;if(!Number.isInteger(c.x)||!Number.isInteger(c.y)||c.x>minX+22||c.y>minY+22||coords.has(k))return null;coords.add(k)}
  const bases=new Map(),all=[];let unresolved=0;
