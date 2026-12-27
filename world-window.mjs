@@ -1,3 +1,4 @@
+import {fromBase64} from './base64.mjs';
 import {buildTerrainRegion} from './terrain-region.mjs?v=3';
 import {planMountains} from './mountain-terrain.mjs?v=2';
 // Ham dünya rasterleri x-major'dır: 86 şehrin hiçbiri dağ/nehir/yol karesine düşmez (tools/audit-terrain.mjs).
@@ -29,7 +30,7 @@ export async function loadRegionWindow(request,x,y){
   if(!r||r.path!==path||r.width!==2143||r.height!==2143||r.channels!==channels||r.bytes!==2143**2*channels||!/^[a-f0-9]{64}$/.test(r.sha256)||!/^[a-f0-9]{64}$/.test(r.packedSha256))throw Error('Ham katman kimliği');
   const key=name+':'+r.sha256;let task=state.rasters.get(key);if(!task){task=(async()=>{let d=await(await request('/contents/'+path)).json();if(!d.content){if(!/^[a-f0-9]{40}$/.test(d.sha||''))throw Error('Blob kimliği');d=await(await request('/git/blobs/'+d.sha)).json()}
   if(d.encoding!=='base64'||typeof d.content!=='string'||d.content.length>8*1024*1024)throw Error('Ham katman boyutu');
-  const packed=Uint8Array.from(atob(d.content.replace(/\s/g,'')),c=>c.charCodeAt(0));if(await sha(packed)!==r.packedSha256)throw Error('Paket SHA');
+  const packed=fromBase64(d.content);if(await sha(packed)!==r.packedSha256)throw Error('Paket SHA');
   const raw=new Uint8Array(r.bytes);let offset=0;const reader=new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
   try{for(;;){const {value,done}=await reader.read();if(done)break;if(offset+value.length>raw.length)throw Error('Açılmış boyut sınırı');raw.set(value,offset);offset+=value.length}}finally{await reader.cancel().catch(()=>{})}
   if(offset!==raw.length||await sha(raw)!==r.sha256)throw Error('Ham SHA');
@@ -50,7 +51,7 @@ export async function loadRegionWindow(request,x,y){
  try{
  const read=async(path,length,hash)=>{
  let task=state.rasters.get(path);
- if(!task){task=(async()=>{let d=await(await request('/contents/'+path)).json();if(!d.content){if(!/^[a-f0-9]{40}$/.test(d.sha||''))throw Error('Blob');d=await(await request('/git/blobs/'+d.sha)).json()}if(d.encoding!=='base64'||typeof d.content!=='string'||d.content.length>16*1024*1024)throw Error('Raster size');const packed=Uint8Array.from(atob(d.content.replace(/\s/g,'')),c=>c.charCodeAt(0));const raw=new Uint8Array(length);let n=0;const reader=new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();try{for(;;){const {value,done}=await reader.read();if(done)break;if(n+value.length>length)throw Error('Raster overflow');raw.set(value,n);n+=value.length}}finally{await reader.cancel().catch(()=>{})}if(n!==length||await sha(raw)!==hash)throw Error('Raster SHA');return raw})();state.rasters.set(path,task)}
+ if(!task){task=(async()=>{let d=await(await request('/contents/'+path)).json();if(!d.content){if(!/^[a-f0-9]{40}$/.test(d.sha||''))throw Error('Blob');d=await(await request('/git/blobs/'+d.sha)).json()}if(d.encoding!=='base64'||typeof d.content!=='string'||d.content.length>16*1024*1024)throw Error('Raster size');const packed=fromBase64(d.content);const raw=new Uint8Array(length);let n=0;const reader=new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();try{for(;;){const {value,done}=await reader.read();if(done)break;if(n+value.length>length)throw Error('Raster overflow');raw.set(value,n);n+=value.length}}finally{await reader.cancel().catch(()=>{})}if(n!==length||await sha(raw)!==hash)throw Error('Raster SHA');return raw})();state.rasters.set(path,task)}
  try{return await task}catch(e){state.rasters.delete(path);throw e}
  };
  const [resources,landscape]=await Promise.all([read('catalog/scripts/map-3f178e9b-0.bin.zlib',9184898,'732783c37ee1d73b639af67ccc235319181aa25bef365e59b140f0f93d523bcb'),read('catalog/landscape-low-first.bin.zlib',4592449,'d95092f5b820b90ef1ee38428c940169ddc3871917ec37910bb3402d35e96b86')]);

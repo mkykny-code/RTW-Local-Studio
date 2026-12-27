@@ -3,6 +3,7 @@
 //  ışık       terrain_fancy_extend_v8.fx, building_fancy_extend_v8.fx; değerler map3d_setting (light_dir, light_color, light_atten, scene_embient_color)
 //  su         terrain_water_v3.fx, water_surface_01.gim; derinlik LandscapeBuilder.river_bed_depth −20 + river_surface_bias −5
 // Parçalar özel Vault'un integration/city-ground dalındadır. Paket yoksa null döner ve eski görünüm sürer; veri uydurulmaz.
+import {fromBase64} from './base64.mjs';
 import {decodeAstc} from './astc-decode.mjs';
 import {decodeAll} from './decode-pool.mjs?v=1';
 import {modifyTerrain} from './landscape-blend.mjs?v=1';
@@ -11,7 +12,6 @@ export const CITY_GROUND_REF='715b1ceeb5ab9b76fcbca1128921f21dcb259a74',CATALOG=
 export const LIGHT=Object.freeze({dir:[.435,.682,1],color:[1,.95,.9],atten:2.5,ambient:[51/255,51/255,1]});
 const HEX=/^[a-f0-9]{64}$/,TILE_BYTES=32768,int=Number.isInteger;
 const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
-const fromBase64=t=>Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0));
 export function checkRecord(r){
  const tiles=r?.width*r?.height,points=(r?.width*16+1)*(r?.height*16+1);
  if(![r?.width,r?.height].every(v=>int(v)&&v>0&&v<=9)||![r.dx,r.dy].every(v=>int(v)&&Math.abs(v)<=1)||![r.low,r.high].every(Number.isFinite)||r.low>r.high||r.path!=='catalog/city-ground/'+r.facade+'.bin.zlib'||r.bytes!==tiles*(TILE_BYTES+4096)+points*2)throw Error('Şehir arazisi kaydı');

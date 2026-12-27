@@ -7,7 +7,7 @@
 // Denetim: tools/audit-mountains.mjs (117.613/117.613 dolgu karesi çapaların ayak izindedir).
 import {blendHeight,pixelHeight} from './landscape-blend.mjs?v=1';
 import {decodeAll} from './decode-pool.mjs?v=1';
-import {LIGHT_GLSL,loadVerified} from './city-ground.mjs?v=3';
+import {LIGHT_GLSL,loadVerified} from './city-ground.mjs?v=4';
 export const MOUNTAIN_REF='fa4e25f59a2b9661555eaef6817d9cf59db43a24',MOUNTAIN_CATALOG='catalog/mountain-tiles.json',SPAN=23,GRID=16;
 const f=Math.fround,TILE_BYTES=32768,PIECE=TILE_BYTES+289+4096,int=Number.isInteger;
 export function mountainCode(a,b){if(a===3)return b>=1&&b<=16?{kind:'hill',type:b}:b===255?{kind:'filler'}:null;return a===255&&b>=241&&b<=248?{kind:'upland',type:b}:null}

@@ -21,6 +21,8 @@ Dolgu karesi eksen sınaması: doğru yönde 117.613/117.613, yanlış yönlerde
 
 **Yükleme.** Dokular `decode-pool.mjs` ile işçilerde açılır. 60 parçada en uzun donma 98 ms'den 12 ms'nin altına indi; işçi yoksa aynı sonuç sayfada üretilir.
 
+Base64 çözümü `base64.mjs` ile ortaklaştırıldı: Minas Tirith yüklemesinde ana iş parçacığındaki iki uzun adım 896 ve 726 ms yerine 69 ve 57 ms sürdü (bu ölçüm masaüstü Chrome). Görüntü pikseli pikseline aynı.
+
 **Denetim.** `node tools/audit-mountains.mjs <Vault>`.
 
 **Doğrulanmayanlar.**

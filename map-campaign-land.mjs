@@ -1,3 +1,4 @@
+import {fromBase64} from './base64.mjs';
 import {readTerrainResource} from './terrain-raster.mjs';
 import {landOutput,RES} from './economy-rules.mjs';
 import {commandCost,reinforceSeconds,troopStats} from './game-rules.mjs';
@@ -11,7 +12,7 @@ export async function readFields(request){
   if(!d.content&&/^[a-f0-9]{40}$/.test(d.sha))d=await (await request('/git/blobs/'+d.sha)).json();
   if(d.encoding!=='base64'||typeof d.content!=='string'||d.content.length>4000000)throw Error('Arazi paketi');
   const raw=new Uint8Array(9184898);
-  const packed=Uint8Array.from(atob(d.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
+  const packed=fromBase64(d.content);
   const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
   let n=0;
   try{for(;;){
