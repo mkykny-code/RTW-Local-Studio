@@ -54,12 +54,12 @@ for(const [label,options] of [['masaüstü',{viewport:{width:1100,height:900}}],
  check(label+' dokunma Andrast’ı seçer',!!picked&&Math.hypot(picked[1]-1063,picked[2]-350)<=1.5*1900/box.width&&picked[4]==='6',picked?.[0]);
  // Yakınlaştır ve dört yöne sürükle: içerik parmağı izler.
  await page.evaluate(()=>{const s=[...document.querySelectorAll('select')].find(e=>[...e.options].some(o=>o.value==='10630350'));s.value='10630350';window.go=[...document.querySelectorAll('button')].find(b=>/Detaylı dünya|Şehre git/.test(b.textContent))});
- await page.evaluate(()=>{const z=document.querySelector('input[type=range]');z.value='2';z.dispatchEvent(new Event('input',{bubbles:true}))});await page.waitForTimeout(150);
+ await page.evaluate(()=>{const z=document.querySelector('input[type=range]');z.value='2';z.dispatchEvent(new Event('input',{bubbles:true}))});await page.waitForFunction(()=>/^Merkez X/.test(window.info()));
  for(const [name,dx,dy] of [['sağa',60,0],['sola',-60,0],['aşağı',0,60],['yukarı',0,-60]]){
   const read=()=>page.evaluate(()=>window.info().match(/Merkez X (\d+) \/ Y (\d+)/).slice(1).map(Number)),b=await canvas.boundingBox(),a=await read(),x=b.x+b.width/2,y=b.y+Math.min(b.height,500)/2;
   if(options.hasTouch&&engine!=='webkit'){const cdp=await context.newCDPSession(page),t=(type,px,py)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:px,y:py}]});await t('touchStart',x,y);for(let i=1;i<=6;i++)await t('touchMove',x+dx*i/6,y+dy*i/6);await t('touchEnd')}
   else{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:6});await page.mouse.up()}
-  await page.waitForTimeout(120);const c=await read(),k=475/b.width,ex=[(-dx-dy)*Math.SQRT1_2*k,(-dx+dy)*Math.SQRT1_2*k];
+  await page.waitForFunction(([p,q])=>{const m=window.info()?.match(/^Merkez X (\d+) \/ Y (\d+)/);return m&&(+m[1]!==p||+m[2]!==q)},a,{timeout:5000}).catch(()=>{});await page.waitForTimeout(250);const c=await read(),k=475/b.width,ex=[(-dx-dy)*Math.SQRT1_2*k,(-dx+dy)*Math.SQRT1_2*k];
   check(label+' sürükleme '+name,Math.abs(c[0]-a[0]-ex[0])<2.1&&Math.abs(c[1]-a[1]-ex[1])<2.1,{adim:[c[0]-a[0],c[1]-a[1]],beklenen:ex.map(v=>+v.toFixed(1))});
  }
  await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='Tüm dünya').click());await page.evaluate(()=>window.controller.command('şehirleri göster'));await shot(page,(engine==='webkit'?'webkit':'chromium')+'-2b-'+(options.hasTouch?'telefon':'masaustu')+'.png');
