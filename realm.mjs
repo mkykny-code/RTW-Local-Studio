@@ -77,6 +77,11 @@ export function createRealm({tables,factionId,home,now,heroes=[],field=()=>({})}
   const need=list.reduce((n,[id,c])=>n+G.commandCost(c,troop[id]),0),have=commandOf(heroid);if(need>have)return no('komuta yetersiz',{need,have});
   for(const [id,n] of list){s.troops[id]-=n;if(!s.troops[id])delete s.troops[id]}const a={id:s.nextId++,hero:Number(heroid),troops:Object.fromEntries(list),at:s.home,state:'evde',march:null};s.armies.push(a);return {ok:true,id:a.id,need,have};
  }
+ // Komutan ekranındaki seviye şehre buradan geçer. Ordunun askeri yeni komutaya sığmıyorsa seviye düşmez.
+ function hireHero(heroid,level=1){if(s.heroes[heroid])return no('komutan zaten var');try{addHero({heroid,level})}catch(e){return no(e.message)}return {ok:true}}
+ function setHeroLevel(heroid,level){const h=s.heroes[heroid];if(!h)return no('komutan yok');if(!Number.isSafeInteger(level)||level<1||level>G.LIMITS.heroLevel)return no('seviye 1–'+G.LIMITS.heroLevel);const old=h.level;h.level=level;const a=s.armies.find(a=>a.hero===Number(heroid));if(a&&Object.entries(a.troops).reduce((n,[t,c])=>n+G.commandCost(c,troop[t]),0)>commandOf(heroid)){h.level=old;return no('ordu bu seviyenin komutasını aşıyor')}return {ok:true,command:commandOf(heroid)}}
+ // Şehirdeki ordunun askerini değiştirir; yeni diziliş geçersizse eskisi olduğu gibi kalır.
+ function setTroops(id,troops){const i=s.armies.findIndex(a=>a.id===id);if(i<0)return no('ordu yok');const a=s.armies[i];if(a.march||a.at!==s.home)return no('ordu şehirde değil');const keep=clone(),r=(dissolve(id),createArmy(a.hero,troops));if(!r.ok){s=keep;return r}const made=s.armies.pop();s.armies.splice(i,0,{...made,id});s.nextId=keep.nextId;return {ok:true,id}}
  function dissolve(id){const a=s.armies.find(a=>a.id===id);if(!a)return no('ordu yok');if(a.march||a.at!==s.home)return no('ordu şehirde değil');for(const [t,n] of Object.entries(a.troops))s.troops[t]=(s.troops[t]||0)+n;s.armies=s.armies.filter(x=>x!==a);return {ok:true}}
  // speed verilmezse en yavaş birliğin tablo hızı kullanılır. Oyunda ordunun hızı komutan ve fraksiyon ekleriyle sunucudan gelir; bu yüzden estimated:true döner.
  function marchOption(id,to,{speed,transfer=false,ownTerritory=false}={}){
@@ -104,5 +109,5 @@ export function createRealm({tables,factionId,home,now,heroes=[],field=()=>({})}
   if(!good)return false;s=JSON.parse(JSON.stringify(d));return true;
  }
  s={now};reset();
- return {advance,view,buildOption,startBuild,cancelBuild,trainOption,train,cancelTraining,collectTax,createArmy,dissolve,marchOption,march,snapshot:clone,restore};
+ return {advance,view,buildOption,startBuild,cancelBuild,trainOption,train,cancelTraining,collectTax,createArmy,dissolve,setTroops,hireHero,setHeroLevel,marchOption,march,snapshot:clone,restore};
 }

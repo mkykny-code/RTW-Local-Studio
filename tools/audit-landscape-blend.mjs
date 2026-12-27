@@ -5,6 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {blendHeight} from '../landscape-blend.mjs';
+import {composeTiles,TILE} from '../resland-blend.mjs';
 const lib=process.argv[2];if(!lib)throw Error('libclient.so yolu gerekli');
 const FN={1:[0xea96e0,0xea98a0],2:[0xea98a0,0xea99f8],3:[0xea99f8,0xea9b44],4:[0xea9b44,0xea9d48+4],5:[0xea9d4c,0xeaa128]};
 console.log('libclient.so SHA-256',createHash('sha256').update(readFileSync(lib)).digest('hex'));
@@ -12,7 +13,7 @@ const code=([a,b])=>new Map(execFileSync('llvm-objdump',['-d','--no-show-raw-ins
 const im=t=>t[0]==='-'?-BigInt(t.slice(1)):BigInt(t);
 const M64=(1n<<64n)-1n,sx=(v,b)=>BigInt.asIntN(b,v),f=Math.fround;
 function run(prog,start,args,mem){
- const x=Array(31).fill(0n),v=new Float32Array(32),dv=new DataView(mem);let sp=BigInt(mem.byteLength-4096),pc=start,z=0,n=0,c=0,o=0,steps=0;args.forEach((a,i)=>x[i]=BigInt(a));
+ const x=Array(31).fill(0n),v=new Float32Array(32),vb=new Uint32Array(v.buffer),dv=new DataView(mem);let sp=BigInt(mem.byteLength-4096),pc=start,z=0,n=0,c=0,o=0,steps=0;args.forEach((a,i)=>x[i]=BigInt(a));
  const rd=r=>r==='xzr'||r==='wzr'?0n:r==='sp'?sp:r[0]==='x'?x[+r.slice(1)]:x[+r.slice(1)]&0xffffffffn,wr=(r,val)=>{if(/zr$/.test(r))return;if(r==='sp')sp=val&M64;else x[+r.slice(1)]=r[0]==='x'?val&M64:val&0xffffffffn},fr=r=>v[+r.slice(1)],bits=r=>r[0]==='w'?32:64;
  const ops=s=>{const out=[];let d=0,cur='';for(const ch of s){if(ch==='[')d++;if(ch===']')d--;if(ch===','&&!d){out.push(cur.trim());cur=''}else cur+=ch}if(cur.trim())out.push(cur.trim());return out};
  const val=(p,i)=>{let a=p[i][0]==='#'?im(p[i].slice(1)):rd(p[i]);if(p[i+1]){const [k,s]=p[i+1].split(/\s+/),q=BigInt((s||'#0').slice(1));if(k==='lsl')a<<=q;else if(k==='sxtw')a=sx(a&0xffffffffn,32)<<q;else if(k==='uxtw')a=(a&0xffffffffn)<<q;else throw Error('kaydırma '+k)}return a};
@@ -23,6 +24,7 @@ function run(prog,start,args,mem){
   if(++steps>5e6)throw Error('adım sınırı');const ins=prog.get(pc);if(!ins)throw Error('kod dışı '+pc.toString(16));const [m,t]=ins,p=ops(t);let next=pc+4;
   if(m==='ret')return;
   else if(m==='cbz'){if(rd(p[0])===0n)next=parseInt(p[1])}
+  else if(m==='cbnz'){if(rd(p[0])!==0n)next=parseInt(p[1])}
   else if(m==='b')next=parseInt(p[0]);
   else if(m.startsWith('b.')){if(cond(m.slice(2)))next=parseInt(p[0])}
   else if(m==='add')wr(p[0],rd(p[1])+val(p,2));else if(m==='sub')wr(p[0],rd(p[1])-val(p,2));
@@ -34,6 +36,14 @@ function run(prog,start,args,mem){
   else if(m==='sbfiz')wr(p[0],sx(rd(p[1])&((1n<<BigInt(p[3].slice(1)))-1n),Number(p[3].slice(1)))<<BigInt(p[2].slice(1)));
   else if(m==='ldpsw'){const a=addr(p,2);wr(p[0],BigInt(dv.getInt32(a,true)));wr(p[1],BigInt(dv.getInt32(a+4,true)))}
   else if(m==='ldrsw')wr(p[0],BigInt(dv.getInt32(addr(p,1),true)));
+  else if(m==='ldrb')wr(p[0],BigInt(dv.getUint8(addr(p,1))));
+  else if(m==='strb'||m==='sturb')dv.setUint8(addr(p,1),Number(rd(p[0])&255n));
+  else if((m==='ldr'||m==='ldur')&&p[0][0]==='b')vb[+p[0].slice(1)]=dv.getUint8(addr(p,1));
+  else if(m==='csel')wr(p[0],cond(p[3])?rd(p[1]):rd(p[2]));
+  else if(m==='smull')wr(p[0],sx(rd(p[1]),32)*sx(rd(p[2]),32));
+  else if(m==='smaddl')wr(p[0],sx(rd(p[1]),32)*sx(rd(p[2]),32)+rd(p[3]));
+  else if(m==='ucvtf'||m==='scvtf')v[+p[0].slice(1)]=p[1][0]==='s'?vb[+p[1].slice(1)]:Number(m==='ucvtf'?rd(p[1]):sx(rd(p[1]),32));
+  else if(m==='fcvtzs')wr(p[0],BigInt(Math.trunc(fr(p[1]))));
   else if(m==='ldr'){const a=addr(p,1);if(p[0][0]==='s')v[+p[0].slice(1)]=dv.getFloat32(a,true);else if(p[0][0]==='w')wr(p[0],BigInt(dv.getUint32(a,true)));else wr(p[0],dv.getBigUint64(a,true))}
   else if(m==='str'){const a=addr(p,1);if(p[0][0]==='s')dv.setFloat32(a,fr(p[0]),true);else if(p[0][0]==='w')dv.setUint32(a,Number(rd(p[0])),true);else dv.setBigUint64(a,rd(p[0]),true)}
   else if(m==='stp'){const a=addr(p,2);dv.setBigUint64(a,rd(p[0]),true);dv.setBigUint64(a+8,rd(p[1]),true)}
@@ -60,4 +70,18 @@ for(const op of [1,2,3,4,5]){
  }
  if(bad||!checked)failed++;console.log('işlem',op,'| karşılaştırılan nokta',checked,'| fark',bad);
 }
+// 0xeaa3f8: üst üste gelen iki arazi parçasının renk ve normal karışımı. composeTiles ile bayt bayt karşılaştırılır.
+{const B=[0xeaa3f8,0xeaa6fc],prog=code(B),N=TILE;let checked=0,bad=0;
+ for(let trial=0;trial<6;trial++){
+  const mem=new ArrayBuffer(1<<18),dv=new DataView(mem),u=new Uint8Array(mem),A0=4096,A1=12288,T0=32768,T1=81920,rgb=i=>{const o=new Uint8Array(N*N*4).fill(255);for(let k=0;k<N*N;k++)for(let c=0;c<3;c++)o[k*4+c]=Math.floor(rnd()*256);return o},pic={0:rgb(),1:rgb()},al={0:new Uint8Array(N*N),1:new Uint8Array(N*N)};
+  for(const q of [0,1])for(let k=0;k<N*N;k++)al[q][k]=rnd()<.2?0:rnd()<.2?255:Math.floor(rnd()*256);
+  const plan={minX:0,minY:0,width:1,height:1},maps=new Map([[0,{alpha:al[0]}],[1,{alpha:al[1]}]]),first=composeTiles(plan,[{x:0,y:0,id:0}],i=>pic[i],maps).data;
+  // Motorun belleği: 32 piksellik renk ve yanında 32 piksellik normal yerine, renk 0. ve normal N·3. baytta duran satırlar.
+  const row=N*6;for(let k=0;k<N*N;k++){const y=Math.floor(k/N),x=k%N;u[A0+k]=first[k*4+3];u[A1+k]=al[1][k];for(const off of [0,N*3])for(let c=0;c<3;c++){u[T0+y*row+off+x*3+c]=first[k*4+c];u[T1+y*row+off+x*3+c]=pic[1][k*4+c]}}
+  const sp=mem.byteLength-4096,w=(o,v)=>dv.setInt32(sp+o,v,true),q=(o,v)=>dv.setBigUint64(sp+o,BigInt(v),true);w(0,N);q(8,T0);w(0x10,row);q(0x18,T1);w(0x20,row);w(0x28,N*3);w(0x30,N*3);w(0x38,N);w(0x40,1);w(0x48,1);w(0x50,3);w(0x58,0);
+  run(prog,B[0],[0,0,0,0,0,A0,N,A1],mem);
+  const both=composeTiles(plan,[{x:0,y:0,id:0},{x:0,y:0,id:1}],i=>pic[i],maps).data;
+  for(let k=0;k<N*N;k++){const y=Math.floor(k/N),x=k%N;checked++;if(u[A0+k]!==both[k*4+3])bad++;if(both[k*4+3])for(const off of [0,N*3])for(let c=0;c<3;c++){checked++;if(u[T0+y*row+off+x*3+c]!==both[k*4+c])bad++}}
+ }
+ if(bad||!checked)failed++;console.log('renk karışımı 0xeaa3f8 | karşılaştırılan bayt',checked,'| fark',bad)}
 console.log(failed?'BAŞARISIZ':'GEÇTİ');if(failed)process.exitCode=1;

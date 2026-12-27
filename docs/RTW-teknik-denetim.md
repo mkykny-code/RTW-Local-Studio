@@ -63,7 +63,20 @@ Tabandaki (dx,dy) karesinin kendi parçası bu nedenle `1 + (dx+h) + n·(dy+h)` 
 | Normal | R~dx −0,66; G~dy −0,64; çapraz −0,03 ve −0,02: Hüküm Dağı ile aynı yön [Ö] |
 | Etki | 9 gerçek bölgede kare sınırındaki renk sıçraması 13,93 → 3,64 / 255 [Ö] |
 
-**Açık:** zeminin kendi dokusu hâlâ temsili renktir; yüksekliği karışık kenarlı dörtgenlerin alfa yolu (0xeaa6fc) çözülmedi; toplanan katmanın zemine bindirilişi çıkarımdır; çalışan oyunla karşılaştırılmadı.
+**Renk karışımı makine koduyla sınandı.** `tools/audit-landscape-blend.mjs` 0xeaa3f8 işlevini yorumlar: 165.522 bayt, 0 fark [Ö].
+
+**Düz zemin ve biyom geçişi.** Kod `ground-tiles.mjs`, denetim `tools/audit-ground-tiles.mjs`.
+
+| Konu | Bulgu |
+|---|---|
+| Doku | 10001–10005 = biyom 1–5; her biri 4×4 kare, `world3d/landscape/tile/…_<n>.astc`, 512×256 (sol renk, sağ normal) [S] |
+| Döşeme | n = (y mod 4)·4 + (x mod 4); kenar farkı 3,99, öteki üç sırada 6,04–8,27 [Ö] |
+| Geçiş | Numarası büyük komşu biyom, 3×3 `overlay2001` maskesiyle taşar; alfa BLEND [S]. Sınırdaki sıçrama 32,89 → 4,24 / 255 [Ö] |
+| Biyom 0 | 2.852.341 kare; hepsi geçilmez. Özgün kod 0 değerini 1 sayar (`read_landscape_type`) [S] |
+
+**Kaynak envanteri (arşivde bulunan / kodda adı geçen):** kaynak arazisi 1.396/1.396, şehir zemini 6.201/6.201, dağ 1.568/1.568, su 360/360, yol 71/71, yükselti 20/20, bataklık 32/32, sınır 16/16. Eksik arazi dosyası yok.
+
+**Açık:** yüksekliği karışık kenarlı dörtgenlerin alfa yolu (0xeaa6fc) çözülmedi; toplanan katmanın zemine bindirilişi ve komşu biyomların sırası çıkarımdır; bataklık, yol, nehir ve dağ bu bileşime henüz girmedi; çalışan oyunla karşılaştırılmadı.
 
 ## 2. Eksen hatası
 

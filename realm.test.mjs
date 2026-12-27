@@ -31,3 +31,8 @@ test('a saved game continues identically and any damaged field is refused',()=>{
  const good=h.snapshot(),edits=[s=>s.version=2,s=>s.faction=2,s=>s.home=5,s=>s.gold=-1,s=>s.gold=NaN,s=>s.stock.food.amount=1.5,s=>s.builds[10]=99,s=>s.builds[999]=1,s=>s.troops[200001]=-1,s=>s.heroes[8]={level:1,vitality:0,at:0},s=>s.building[0].level=9,s=>s.building[0].end=0,s=>s.building.push(s.building[0]),s=>s.training[0].id=s.building[0].id,s=>s.armies[0].state='evde',s=>s.armies[0].hero=9,s=>s.armies[0].march.to='x',s=>s.now=null,s=>s.taxAt=1e12,s=>delete s.armies];
  for(const e of edits){const s=JSON.parse(JSON.stringify(save));e(s);assert.equal(h.restore(s),false,String(e));assert.deepEqual(h.snapshot(),good)}for(const s of [null,[],'x',{}])assert.equal(h.restore(s),false);
 });
+test('commander level and army troops change without losing soldiers',()=>{
+ const r=make(),a=r.createArmy(7,{200001:100});assert.equal(r.setHeroLevel(7,5).ok,false);assert.equal(r.view().heroes[7].level,6);const up=r.setHeroLevel(7,7);assert.ok(up.ok&&up.command>=10);assert.equal(r.setHeroLevel(7,51).ok,false);assert.equal(r.setHeroLevel(8,1).ok,false);assert.equal(r.hireHero(7).reason,'komutan zaten var');assert.equal(r.hireHero(999).ok,false);
+ const before=r.snapshot();assert.equal(r.setTroops(a.id,{200001:101}).ok,false);assert.equal(r.setTroops(a.id,{}).ok,false);assert.deepEqual(r.snapshot(),before);assert.deepEqual(r.setTroops(a.id,{200001:40}),{ok:true,id:a.id});assert.deepEqual(r.view().troops,{200001:60});assert.deepEqual(r.view().armies[0].troops,{200001:40});assert.ok(r.restore(r.snapshot()));
+ r.march(a.id,HOME+10);assert.equal(r.setTroops(a.id,{200001:1}).reason,'ordu şehirde değil');
+});

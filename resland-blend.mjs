@@ -1,6 +1,6 @@
 // Kaynak arazisinin (resland) kenar geçişi, normal haritası ve yüksekliği. DOM yoktur; piksel dizileriyle çalışır.
 // Kanıt: MapController.create_resland_task → LANDSCAPE_PHASE_ADDITION, HEIGHT_OPERATOR_BIAS, ALPHA_OPERATOR_BLEND; map3d_landscape_resland_config (496 parça);
-// native 0xea98a0 (BIAS = h + n) ve 0xeaa3f8 (iki parça üst üste gelince renk alfa ağırlıklı ortalanır, alfa büyük olandır).
+// native 0xea98a0 (BIAS = h + n) ve 0xeaa3f8 (iki parça üst üste gelince renk alfa ağırlıklı ortalanır, alfa büyük olandır); ikisi de makine kodu yorumlanarak karşılaştırıldı.
 // Çıkarımlar: toplanan renk zemine olağan alfa ile bindirilir; yüksekliği karışık kenarlı dörtgenlerin yolu (0xeaa6fc) çözülmediği için onlarda da aynı kural kullanılır.
 import {blendHeight,pixelHeight} from './landscape-blend.mjs';
 export const TILE=64,PATCH=17,CELL_UNITS=320,RESLAND_CATALOG='catalog/resland-blend.json';
@@ -36,11 +36,12 @@ export function reslandHeights(plan,pieces,blend,base=null){
  return {width:w,height:h,data:out,raised:cells.size,split};
 }
 const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
-// Vault'tan okur. Paket yoksa null döner: çağıran eski görünümü "geçiş yok" etiketiyle sürdürür, alfa uydurmaz. Bozuk paket hata verir.
-export async function loadResland(request){
- const json=async p=>{const r=await request(p);if(r.status===404)return null;if(!r.ok)throw Error('Kaynak arazisi HTTP '+r.status);return r.json()};
- const bytes=async path=>{let d=await json('/contents/'+path);if(!d)return null;if(!d.content){if(!/^[a-f0-9]{40}$/.test(d.sha||''))throw Error('Blob');d=await json('/git/blobs/'+d.sha)}if(d?.encoding!=='base64'||typeof d.content!=='string'||d.content.length>2*1024*1024)throw Error('Kaynak arazisi boyutu');return Uint8Array.from(atob(d.content.replace(/\s/g,'')),c=>c.charCodeAt(0))};
- const head=await bytes(RESLAND_CATALOG);if(!head)return null;const catalog=JSON.parse(new TextDecoder().decode(head));if(!int(catalog.bytes)||catalog.bytes>8*1024*1024||catalog.path!=='catalog/resland-blend.bin.zlib')throw Error('Kaynak arazisi kataloğu');
- const packed=await bytes(catalog.path);if(!packed)return null;if(await sha(packed)!==catalog.packedSha256)throw Error('Paket SHA');
- const raw=new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());if(raw.length!==catalog.bytes||await sha(raw)!==catalog.sha256)throw Error('Ham SHA');return openResland(catalog,raw);
+// Vault'tan bir katalog ve sıkıştırılmış ikilisini okur, iki SHA'yı da doğrular. Paket yoksa null döner: çağıran eski görünümü etiketleyerek sürdürür, veri uydurmaz. Bozuk paket hata verir.
+export async function loadPack(request,catalogPath,binaryPath,open){
+ const json=async p=>{const r=await request(p);if(r.status===404)return null;if(!r.ok)throw Error('Arazi paketi HTTP '+r.status);return r.json()};
+ const bytes=async path=>{let d=await json('/contents/'+path);if(!d)return null;if(!d.content){if(!/^[a-f0-9]{40}$/.test(d.sha||''))throw Error('Blob');d=await json('/git/blobs/'+d.sha)}if(d?.encoding!=='base64'||typeof d.content!=='string'||d.content.length>4*1024*1024)throw Error('Arazi paketi boyutu');return Uint8Array.from(atob(d.content.replace(/\s/g,'')),c=>c.charCodeAt(0))};
+ const head=await bytes(catalogPath);if(!head)return null;const catalog=JSON.parse(new TextDecoder().decode(head));if(!int(catalog.bytes)||catalog.bytes>8*1024*1024||catalog.path!==binaryPath)throw Error('Arazi kataloğu');
+ const packed=await bytes(binaryPath);if(!packed)return null;if(await sha(packed)!==catalog.packedSha256)throw Error('Paket SHA');
+ const raw=new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());if(raw.length!==catalog.bytes||await sha(raw)!==catalog.sha256)throw Error('Ham SHA');return open(catalog,raw);
 }
+export const loadResland=request=>loadPack(request,RESLAND_CATALOG,'catalog/resland-blend.bin.zlib',openResland);
