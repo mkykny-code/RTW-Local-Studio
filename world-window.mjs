@@ -1,3 +1,4 @@
+import {buildTerrainRegion} from './terrain-region.mjs';
 export function cropWindow(raw,w,h,channels,x,y,radius=11){
  if(!Number.isInteger(w)||!Number.isInteger(h)||![1,2].includes(channels)||!(raw instanceof Uint8Array)||raw.length!==w*h*channels||!Number.isInteger(radius)||radius<0||radius>11||!Number.isInteger(x)||!Number.isInteger(y)||x-radius<0||y-radius<0||x+radius>=w||y+radius>=h)throw Error('Harita pencere sınırı');
  const side=radius*2+1,codes=[];
@@ -34,7 +35,17 @@ export async function loadRegionWindow(request,x,y){
  const ground=await load('map_mountain_data',2),sample=chooseCandidates(ground,bindings.records),records=[];
  for(const name of ['map_river_data_0','map_road_data','map_region_data']){const r=await load(name,1);records.push({name,sourceSha256:r.sourceSha256,codes:r.codes})}
  const hydro={origin:ground.origin,x0:ground.x0,y0:ground.y0,width:ground.width,height:ground.height,records};
- return {ground,sample,hydro};
+ let materials=null;
+ try{
+ const read=async(path,length,hash)=>{
+ let task=state.rasters.get(path);
+ if(!task){task=(async()=>{let d=await(await request('/contents/'+path)).json();if(!d.content){if(!/^[a-f0-9]{40}$/.test(d.sha||''))throw Error('Blob');d=await(await request('/git/blobs/'+d.sha)).json()}if(d.encoding!=='base64'||typeof d.content!=='string'||d.content.length>16*1024*1024)throw Error('Raster size');const packed=Uint8Array.from(atob(d.content.replace(/\s/g,'')),c=>c.charCodeAt(0));const raw=new Uint8Array(length);let n=0;const reader=new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();try{for(;;){const {value,done}=await reader.read();if(done)break;if(n+value.length>length)throw Error('Raster overflow');raw.set(value,n);n+=value.length}}finally{await reader.cancel().catch(()=>{})}if(n!==length||await sha(raw)!==hash)throw Error('Raster SHA');return raw})();state.rasters.set(path,task)}
+ try{return await task}catch(e){state.rasters.delete(path);throw e}
+ };
+ const [resources,landscape]=await Promise.all([read('catalog/scripts/map-3f178e9b-0.bin.zlib',9184898,'732783c37ee1d73b639af67ccc235319181aa25bef365e59b140f0f93d523bcb'),read('catalog/landscape-low-first.bin.zlib',4592449,'d95092f5b820b90ef1ee38428c940169ddc3871917ec37910bb3402d35e96b86')]);
+ materials=buildTerrainRegion(resources,landscape,x,y);
+ }catch(e){console.warn('Terrain candidates unavailable',e.message)}
+ return {ground:{...ground,materials},sample,hydro};
 }
 
 export function nextRegion(origin,dx,dy){
